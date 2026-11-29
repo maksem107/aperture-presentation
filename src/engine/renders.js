@@ -128,18 +128,28 @@ gl_FragColor=vec4(ch*u_weights.x+wh*u_weights.y+fn*u_weights.z+cc*u_weights.w,1.
 }
 
 function renderCrt() {
-  if (state.currentLayout === "theory") return;
-
-  const isTitle = state.currentLayout === "title";
+  const lay = state.currentLayout;
+  // v3: лейауты без ЭЛТ не рисуем вовсе
+  if (
+    lay === "theory" ||
+    lay === "theses" ||
+    lay === "verdict" ||
+    lay === "disclaimer" ||
+    lay === "thanks"
+  )
+    return;
+  const isTitle = lay === "title";
+  // v3: мгновенный culling по feed — симуляция гаснет в тот же кадр,
+  // когда движок ставит лоадер/видео/картинку/диаграмму (нет вспышки перед webm)
+  const feed = isTitle ? state.titleFeed : state.mainFeed;
+  if (feed !== "sim") return;
+  // страховка по старому контракту класса
   if (
     !isTitle &&
     mainCrtInner &&
     mainCrtInner.classList.contains("video-active")
-  ) {
-    // Smart Culling: не тратим ресурсы на 2D-симуляцию, когда поверх играет видеоролик
+  )
     return;
-  }
-
   const c = isTitle ? titleCrtCanvas : mainCrtCanvas;
   if (c) drawCrtCanvas(c, state.activeSimType, simTime);
 }

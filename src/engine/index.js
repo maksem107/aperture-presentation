@@ -6,22 +6,23 @@ const gsap = () => window.gsap;
 const katex = () => window.katex;
 const slidesData = SLIDES_DATA;
 
-/* === GEOMETRY (ВЫРОВНЕНО ПО МОДУЛЬНОЙ СЕТКЕ 1920x1080) === */
+/* === GEOMETRY (MODULAR GRID 1920x1080) === */
 const CRT_HERO = { x: 260, y: 162, width: 1400, height: 836 };
 const CRT_SIDE = { x: 1034, y: 458, width: 704, height: 558 };
+const CRT_CINEMA = { x: 370, y: 150, width: 1180, height: 710 };
+const CRT_SIDE_FULL = { x: 1034, y: 154, width: 814, height: 862 };
 
 /* === DOM REFS === */
 const $ = (id) => document.getElementById(id);
 const $$ = (sel) => document.querySelector(sel);
-
 const stage = $("stage");
 const obsWindow = $("observation-window");
 const godRays = $$(".god-rays-container");
-
 const rigTitle = $("rig-title");
 const titleLeftWall = $("title-left-wall");
 const titleChamberCode = $("title-chamber-code");
 const titleLinesWrap = $("title-lines-wrap");
+const titleHeadline = titleLinesWrap; // alias for fitTitleLines
 const titleSubtitle = $("title-subtitle");
 const titleHazardStrip = $("title-hazard-strip");
 const titleCrtRig = $("title-crt-rig");
@@ -29,60 +30,93 @@ const titleCrtInner = $("title-crt-inner");
 const titleCrtBeam = $("title-crt-beam");
 const titleCrtVideo = $("title-crt-video");
 const titleCrtLabel = $("title-crt-label");
-
 const rigWorkStage = $("rig-work-stage");
 const rigTopFrame = $("rig-top-frame");
 const workSectorTag = $("work-sector-tag");
 const workMainTitle = $("work-main-title");
 const workHazardStrip = $("work-hazard-strip");
-
 const rigTheoryFormula = $("rig-theory-formula");
 const theoryFormulaCode = $("theory-formula-code");
 const theoryFormulaKatex = $("theory-formula-katex");
 const theoryFormulaCaption = $("theory-formula-caption");
-const theoryScanBeam = rigTheoryFormula?.querySelector(".formula-scan-beam");
-const theoryLeftArm = rigTheoryFormula?.querySelector(".left-arm");
-const theoryRightArm = rigTheoryFormula?.querySelector(".right-arm");
-
+const theoryScanBeam = rigTheoryFormula
+  ? rigTheoryFormula.querySelector(".formula-scan-beam")
+  : null;
+const theoryLeftArm = rigTheoryFormula
+  ? rigTheoryFormula.querySelector(".left-arm")
+  : null;
+const theoryRightArm = rigTheoryFormula
+  ? rigTheoryFormula.querySelector(".right-arm")
+  : null;
 const rigTilesContainer = $("rig-tiles-container");
 const tileSlots = [0, 1].map((i) => ({
   assembly: $(`tile-slot-${i}`),
   card: $$(`#tile-slot-${i} .concrete-tile-card`),
   arm: $$(`#tile-slot-${i} .tile-mech-arm`),
-  armUse: $(`tile-${i}-arm-use`),
   code: $(`tile-${i}-code`),
   step: $(`tile-${i}-step`),
   title: $(`tile-${i}-title`),
   text: $(`tile-${i}-text`),
 }));
-
 const rigSideFormula = $("rig-side-formula");
 const sideFormulaCode = $("side-formula-code");
 const sideFormulaKatex = $("side-formula-katex");
 const sideFormulaCaption = $("side-formula-caption");
-const sideScanBeam = rigSideFormula?.querySelector(".formula-scan-beam");
-const sideFormulaArm = rigSideFormula?.querySelector(".formula-mech-arm");
-
+const sideScanBeam = rigSideFormula
+  ? rigSideFormula.querySelector(".formula-scan-beam")
+  : null;
+const sideFormulaArm = rigSideFormula
+  ? rigSideFormula.querySelector(".formula-mech-arm")
+  : null;
 const rigMainCrt = $("rig-main-crt");
-const mainCrtGantry = rigMainCrt?.querySelector(".crt-ceiling-gantry");
-const mainCrtArm = rigMainCrt?.querySelector(".crt-mech-arm");
+const mainCrtGantry = rigMainCrt
+  ? rigMainCrt.querySelector(".crt-ceiling-gantry")
+  : null;
+const mainCrtArm = rigMainCrt
+  ? rigMainCrt.querySelector(".crt-mech-arm")
+  : null;
 const mainCrtInner = $("main-crt-inner");
 const mainCrtBeam = $("main-crt-beam");
-const mainCrtVideo = $("main-crt-video");
 const mainCrtLabel = $("main-crt-label");
-
-/* HUD Refs */
-const hudChamberReadout = $("hud-chamber-readout");
-const hudLayoutReadout = $("hud-layout-readout");
-const hudSubstepLeds = $("hud-substep-leds");
-const hudProgressFill = $("hud-progress-fill");
-const hudBtnPrev = $("hud-btn-prev");
-const hudBtnNext = $("hud-btn-next");
-const hudBtnMap = $("hud-btn-map");
-const hudBtnFs = $("hud-btn-fs");
-
+const mainCrtVideo = $("main-crt-video-a") || $("main-crt-video");
+const mainCrtVideoB = $("main-crt-video-b");
 const mapModal = $("slide-map-modal");
 const terminalList = $("terminal-slide-list");
+/* === DOM REFS v3 (узлы из ДИФФА 4) === */
+const titleCredit = $("title-credit");
+const titleLoader = $("title-crt-loader");
+const titleLoaderLine = titleLoader
+  ? titleLoader.querySelector(".loader-line")
+  : null;
+const titleLoaderPct = titleLoader
+  ? titleLoader.querySelector(".loader-pct")
+  : null;
+const cinemaMetaLeft = $("cinema-meta-left");
+const cinemaMetaRight = $("cinema-meta-right");
+const cinemaSetTag = $("cinema-set-tag");
+const cinemaStepNum = $("cinema-step-num");
+const cinemaPips = $("cinema-pips");
+const rigVerdict = $("rig-verdict-quote");
+const verdictText = $("verdict-quote-text");
+const rigQuoteBanner = $("rig-quote-banner");
+const quoteBannerText = $("quote-banner-text");
+const mainDiagram = $("main-crt-diagram");
+const mainImage = $("main-crt-image");
+const mainIntro = $("main-crt-intro");
+const introSetTag = $("intro-set-tag");
+const introSetNum = $("intro-set-num");
+const introSetTitle = $("intro-set-title");
+const mainLoader = $("main-crt-loader");
+const mainLoaderLine = $("main-loader-line");
+const mainLoaderPct = $("main-loader-pct");
+const rigCaption = $("rig-cinema-caption");
+const captionTag = $("caption-tag");
+const captionText = $("caption-text");
+const rigDisclaimer = $("rig-disclaimer");
+
+let activeVid = mainCrtVideo;
+let currentMainSrc = "";
+const preloadPool = new Map();
 
 /* === STAGE SCALING === */
 function fitStageToScreen() {
@@ -90,6 +124,7 @@ function fitStageToScreen() {
   const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
   stage.style.transform = `scale(${s})`;
   fitAllFormulaNodes();
+  fitTitleLines();
 }
 
 /* === NOISE TEXTURE === */
@@ -150,12 +185,10 @@ function fitFormulaNode(c) {
     if (s < 0.995) m.style.transform = `scale(${s.toFixed(3)})`;
   }
 }
-
 function fitAllFormulaNodes() {
   fitFormulaNode(sideFormulaKatex);
   fitFormulaNode(theoryFormulaKatex);
 }
-
 function renderLatexToNode(node, latex) {
   if (!node) return;
   const prev = node.getAttribute("data-rendered-latex");
@@ -174,7 +207,6 @@ function renderLatexToNode(node, latex) {
   }
   node.textContent = latex || "";
 }
-
 function pulseFormulaScanBeam(beamEl) {
   const G = gsap();
   if (!G || !beamEl) return;
@@ -186,72 +218,578 @@ function pulseFormulaScanBeam(beamEl) {
   );
 }
 
-/* === УМНОЕ ФОРМАТИРОВАНИЕ ТЕЗИСОВ (СМЫСЛОВОЙ АКЦЕНТ НА ПЕРВОЙ ФРАЗЕ) === */
+/* === РАЗМЕТКА ТЕКСТА: ТОЛЬКО ЯВНЫЕ АКЦЕНТЫ === */
 function formatThesisText(rawText) {
   if (!rawText) return "";
   const safe = rawText
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
-  const dotIdx = safe.indexOf(". ");
-  if (dotIdx > 12 && dotIdx < 165) {
-    const lead = safe.slice(0, dotIdx + 1);
-    const rest = safe.slice(dotIdx + 1);
-    return `<span class="tile-lead-sentence">${lead}</span>${rest}`;
-  }
-  return safe;
+  return safe
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    .replace(/\*(.+?)\*/g, "<i>$1</i>");
 }
 
-/* === CONTENT & HUD HELPERS === */
 function getSlideTotalSubSteps(slide) {
-  if (!slide || slide.layout === "title") return 1;
-  const pc = Math.max(1, Math.ceil((slide.tiles || []).length / 2));
-  return slide.layout === "media-shift" ? 1 + pc : pc;
+  if (!slide) return 1;
+  if (slide.layout === "title" || slide.layout === "thanks") return 1;
+  return Math.max(1, (slide.steps || []).length);
 }
 
-function getPairIndexForSubStep(slide, subStep) {
-  if (!slide) return 0;
-  return slide.layout === "media-shift"
-    ? Math.max(0, subStep - 1)
-    : Math.max(0, subStep);
+/* === STEPS MODEL === */
+function populateTileSlots(slide, step) {
+  const tiles = (step && step.tiles) || [];
+  const mode = rigTilesContainer.classList.contains("theory-mode")
+    ? "theory"
+    : rigTilesContainer.classList.contains("theses-mode")
+      ? "theses"
+      : "split";
+  tileSlots.forEach((slot, idx) => {
+    const use = slot.arm ? slot.arm.querySelector("use") : null;
+    if (use)
+      use.setAttribute(
+        "href",
+        mode === "split" || idx === 0 ? "#mech-arm-rig" : "#mech-arm-rig-right",
+      );
+    const td = tiles[idx];
+    if (!td) {
+      slot.assembly.setAttribute("data-has-tile", "0");
+      slot.title.textContent = "";
+      slot.text.innerHTML = "";
+      gsap().set(slot.assembly, { autoAlpha: 0 });
+      return;
+    }
+    slot.assembly.setAttribute("data-has-tile", "1");
+    slot.code.textContent = td.code || `PANEL 0${idx + 1}`;
+    slot.step.textContent = `SUB-MATRIX 0${state.subStep + 1} // 0${getSlideTotalSubSteps(slide)}`;
+    slot.title.textContent = td.title || "";
+    slot.text.innerHTML = formatThesisText(td.text || "");
+    slot.assembly.style.visibility = "visible";
+  });
 }
 
-function updateHudTelemetry() {
+/* === VIDEO FEED v3 === */
+function setMainFeed(mode) {
+  state.mainFeed = mode;
+  const canvas = $("main-crt-canvas");
+  if (canvas) canvas.style.visibility = mode === "sim" ? "visible" : "hidden";
+  if (mainDiagram) mainDiagram.classList.toggle("is-shown", mode === "diagram");
+  if (mainImage) mainImage.classList.toggle("is-shown", mode === "image");
+  if (mainIntro) mainIntro.classList.toggle("is-shown", mode === "intro");
+  if (mainLoader) mainLoader.classList.toggle("is-shown", mode === "loading");
+  if (mode !== "video") {
+    [mainCrtVideo, mainCrtVideoB].forEach(
+      (v) => v && v.classList.remove("is-playing"),
+    );
+    if (mainCrtInner) mainCrtInner.classList.remove("video-active");
+  }
+}
+function setTitleFeed(mode) {
+  state.titleFeed = mode;
+  if (titleLoader) titleLoader.classList.toggle("is-shown", mode === "loading");
+  if (mode !== "video" && titleCrtVideo)
+    titleCrtVideo.classList.remove("is-playing");
+  if (titleCrtInner)
+    titleCrtInner.classList.toggle("video-active", mode === "video");
+  const canvas = $("title-crt-canvas");
+  if (canvas) canvas.style.visibility = mode === "sim" ? "visible" : "hidden";
+}
+function stopAllVideos() {
+  [mainCrtVideo, mainCrtVideoB, titleCrtVideo].forEach((v) => v && v.pause());
+}
+function preloadVideo(src) {
+  if (!src || preloadPool.has(src)) return;
+  const v = document.createElement("video");
+  v.muted = true;
+  v.preload = "auto";
+  v.src = src;
+  preloadPool.set(src, v);
+  if (preloadPool.size > 4) {
+    const firstKey = preloadPool.keys().next().value;
+    const old = preloadPool.get(firstKey);
+    old.removeAttribute("src");
+    old.load();
+    preloadPool.delete(firstKey);
+  }
+}
+function runLoaderPct(pctEl) {
+  if (!pctEl) return () => {};
+  let p = 0;
+  pctEl.textContent = "000%";
+  const iv = setInterval(() => {
+    p = Math.min(96, p + 12);
+    pctEl.textContent = `${String(p).padStart(3, "0")}%`;
+    if (state.mainFeed !== "loading" && state.titleFeed !== "loading")
+      clearInterval(iv);
+  }, 90);
+  return () => clearInterval(iv);
+}
+function showVideo(src, opts = {}) {
+  const { fade = false, label = "" } = opts;
+  if (mainCrtLabel) mainCrtLabel.textContent = label;
+  const target =
+    fade && mainCrtVideoB
+      ? activeVid === mainCrtVideo
+        ? mainCrtVideoB
+        : mainCrtVideo
+      : activeVid || mainCrtVideo;
+  if (!target) {
+    state.activeSimType = "gravity-flux";
+    setMainFeed("sim");
+    if (mainCrtLabel) mainCrtLabel.textContent = "SIGNAL LOST // LOCAL SIM";
+    return;
+  }
+  const other = target === mainCrtVideo ? mainCrtVideoB || null : mainCrtVideo;
+  let stopPct = () => {};
+  if (!fade) {
+    setMainFeed("loading");
+    if (mainLoaderLine)
+      mainLoaderLine.textContent = `ACQUIRING FEED // ${label || "SIGNAL"}`;
+    stopPct = runLoaderPct(mainLoaderPct);
+  }
+  const onReady = () => {
+    stopPct();
+    target.play().catch(() => {});
+    currentMainSrc = src;
+    if (fade) {
+      const G = gsap();
+      target.classList.add("is-playing");
+      if (mainCrtInner) mainCrtInner.classList.add("video-active");
+      if (G) {
+        G.fromTo(
+          target,
+          { opacity: 0 },
+          { opacity: 0.92, duration: 0.6, ease: "power2.inOut" },
+        );
+        if (other)
+          G.to(other, {
+            opacity: 0,
+            duration: 0.6,
+            ease: "power2.inOut",
+            onComplete: () => other.classList.remove("is-playing"),
+          });
+      } else if (other) other.classList.remove("is-playing");
+      activeVid = target;
+      state.mainFeed = "video";
+      if (mainLoader) mainLoader.classList.remove("is-shown");
+    } else {
+      setMainFeed("video");
+      target.classList.add("is-playing");
+      target.style.opacity = "0.92";
+      if (mainCrtInner) mainCrtInner.classList.add("video-active");
+      activeVid = target;
+    }
+  };
+  const onError = () => {
+    stopPct();
+    state.activeSimType = "gravity-flux";
+    setMainFeed("sim");
+    if (mainCrtLabel) mainCrtLabel.textContent = "SIGNAL LOST // LOCAL SIM";
+  };
+  if (target.getAttribute("src") === src && target.readyState >= 2) {
+    onReady();
+    return;
+  }
+  target.addEventListener("loadeddata", onReady, { once: true });
+  target.addEventListener("error", onError, { once: true });
+  target.src = src;
+  preloadVideo(src);
+}
+function showImage(src, fallbackSim, label) {
+  if (mainCrtLabel) mainCrtLabel.textContent = label;
+  setMainFeed("loading");
+  if (mainLoaderLine)
+    mainLoaderLine.textContent = `ACQUIRING PHOTO // ${label || "FRAME"}`;
+  const stopPct = runLoaderPct(mainLoaderPct);
+  mainImage.onload = () => {
+    stopPct();
+    setMainFeed("image");
+  };
+  mainImage.onerror = () => {
+    stopPct();
+    state.activeSimType = fallbackSim || "gravity-flux";
+    setMainFeed("sim");
+    if (mainCrtLabel) mainCrtLabel.textContent = "AWAITING PHOTO // LOCAL SIM";
+  };
+  mainImage.src = src;
+}
+function applyMedia(step, slide, opts = {}) {
+  if (slide.layout === "title" || slide.layout === "thanks") {
+    if (titleCrtLabel) titleCrtLabel.textContent = step.label || "";
+    if (step.video && titleCrtVideo) {
+      setTitleFeed("loading");
+      if (titleLoaderLine) titleLoaderLine.textContent = "ACQUIRING FEED";
+      const stopPct = runLoaderPct(titleLoaderPct);
+      titleCrtVideo.addEventListener(
+        "loadeddata",
+        () => {
+          stopPct();
+          setTitleFeed("video");
+          titleCrtVideo.classList.add("is-playing");
+          titleCrtVideo.play().catch(() => {});
+        },
+        { once: true },
+      );
+      titleCrtVideo.addEventListener(
+        "error",
+        () => {
+          stopPct();
+          state.activeSimType = step.sim || "portal-cube";
+          setTitleFeed("sim");
+        },
+        { once: true },
+      );
+      titleCrtVideo.src = step.video;
+      return;
+    }
+    state.activeSimType = step.sim || "portal-cube";
+    setTitleFeed("sim");
+    return;
+  }
+  if (step.intro) {
+    if (introSetTag) introSetTag.textContent = "EXPERIMENT SET";
+    if (introSetNum)
+      introSetNum.textContent = String(step.setIndex || 1).padStart(2, "0");
+    if (introSetTitle) introSetTitle.textContent = step.setTitle || "";
+    if (mainCrtLabel)
+      mainCrtLabel.textContent = `SET BRIEFING // ${step.setTitle || ""}`;
+    setMainFeed("intro");
+    return;
+  }
+  if (step.diagram) {
+    if (mainDiagram) mainDiagram.innerHTML = diagramSVG();
+    if (mainCrtLabel) mainCrtLabel.textContent = step.label || "";
+    setMainFeed("diagram");
+    return;
+  }
+  if (step.video) {
+    showVideo(step.video, {
+      fade: opts.fade === true,
+      label: step.label || "",
+    });
+    return;
+  }
+  if (step.image) {
+    showImage(step.image, step.sim, step.label || "");
+    return;
+  }
+  state.activeSimType = step.sim || "portal-cube";
+  if (mainCrtLabel) mainCrtLabel.textContent = step.label || "";
+  setMainFeed("sim");
+}
+
+/* === v3 HELPERS === */
+function fitTitleLines() {
+  if (!titleHeadline || !titleLeftWall) return;
+  const maxW = titleLeftWall.clientWidth - 122;
+  titleHeadline.querySelectorAll(".title-headline-line").forEach((el) => {
+    el.style.transform = "scale(1)";
+    el.style.transformOrigin = "left center";
+    const w = el.scrollWidth;
+    if (w > maxW && w > 0)
+      el.style.transform = `scale(${(maxW / w).toFixed(3)})`;
+  });
+}
+function setWorkLayoutClass(layout) {
+  [
+    "layout-cinema",
+    "layout-fade-chain",
+    "layout-split",
+    "layout-theory",
+    "layout-theses",
+    "layout-verdict",
+  ].forEach((c) => rigWorkStage.classList.remove(c));
+  rigWorkStage.classList.add(`layout-${layout}`);
+}
+function preloadNext(slide, subStep) {
+  const nxt = (slide.steps || [])[subStep + 1];
+  if (nxt && nxt.video) preloadVideo(nxt.video);
+  const ns = slidesData[state.slideIndex + 1];
+  if (ns && ns.steps && ns.steps[0] && ns.steps[0].video)
+    preloadVideo(ns.steps[0].video);
+}
+function diagramSVG() {
+  const grid =
+    '<defs><pattern id="dg" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="rgba(0,229,255,0.07)" stroke-width="1"/></pattern></defs><rect width="100%" height="100%" fill="#04080f"/><rect width="100%" height="100%" fill="url(#dg)"/>';
+  const ball = (x, y, label) =>
+    `<circle cx="${x}" cy="${y}" r="34" fill="rgba(0,229,255,0.12)" stroke="#00e5ff" stroke-width="3"/><circle cx="${x}" cy="${y}" r="10" fill="#00e5ff"/><text x="${x}" y="${y + 62}" fill="#9beeff" font-family="JetBrains Mono,monospace" font-size="26" font-weight="700" text-anchor="middle">${label}</text>`;
+  const portal = (x, y) =>
+    `<ellipse cx="${x}" cy="${y}" rx="14" ry="70" fill="rgba(255,123,0,0.14)" stroke="#ff7b00" stroke-width="4"/>`;
+  return (
+    `<svg viewBox="0 0 1116 624">${grid}` +
+    ball(300, 300, "m₁") +
+    ball(760, 300, "m₂") +
+    `<line x1="334" y1="300" x2="726" y2="300" stroke="#eab308" stroke-width="3" stroke-dasharray="10 8"/>` +
+    `<text x="530" y="268" fill="#eab308" font-family="JetBrains Mono,monospace" font-size="30" font-weight="700" text-anchor="middle">r</text>` +
+    `<line x1="558" y1="60" x2="558" y2="560" stroke="rgba(0,229,255,0.25)" stroke-width="2"/>` +
+    `<text x="280" y="80" fill="#9beeff" font-family="JetBrains Mono,monospace" font-size="22" font-weight="700" text-anchor="middle">m1 | m2 |</text>` +
+    portal(180, 470) +
+    ball(280, 470, "m₁") +
+    ball(400, 470, "m₂") +
+    portal(500, 470) +
+    `<text x="830" y="80" fill="#9beeff" font-family="JetBrains Mono,monospace" font-size="22" font-weight="700" text-anchor="middle">| m1 m2 |</text>` +
+    portal(700, 470) +
+    ball(800, 470, "m₁") +
+    ball(920, 470, "m₂") +
+    portal(1020, 470) +
+    `<text x="558" y="600" fill="rgba(155,238,255,0.7)" font-family="JetBrains Mono,monospace" font-size="19" text-anchor="middle">NON-TRIVIAL TOPOLOGY // DISTANCE AMBIGUITY</text></svg>`
+  );
+}
+
+/* === CONTENT === */
+function populateSlideContent(slide, subStep) {
+  const step = (slide.steps || [])[subStep] || {};
+  state.activeBgTheme = slide.bgTheme || "chamber";
+  state.currentLayout = slide.layout;
+  const isChamber = state.activeBgTheme === "chamber";
+  if (obsWindow) obsWindow.style.opacity = isChamber ? "1" : "0.18";
+  if (godRays)
+    godRays.style.opacity =
+      slide.layout === "disclaimer" ? "0.35" : isChamber ? "1" : "0.35";
+  rigTitle.classList.toggle(
+    "hidden-rig",
+    !(slide.layout === "title" || slide.layout === "thanks"),
+  );
+  rigTitle.classList.toggle("thanks-mode", slide.layout === "thanks");
+  rigWorkStage.classList.toggle(
+    "hidden-rig",
+    slide.layout === "title" ||
+      slide.layout === "thanks" ||
+      slide.layout === "disclaimer",
+  );
+  if (rigDisclaimer)
+    rigDisclaimer.classList.toggle("hidden-rig", slide.layout !== "disclaimer");
+  if (slide.layout === "title" || slide.layout === "thanks") {
+    if (titleChamberCode)
+      titleChamberCode.textContent = slide.chamberCode || "CHAMBER 09";
+    if (titleLinesWrap)
+      titleLinesWrap.innerHTML = (slide.titleLines || [])
+        .map((l) => `<div class="title-headline-line">${l}</div>`)
+        .join("");
+    if (titleSubtitle) titleSubtitle.textContent = slide.subtitle || "";
+    if (titleCredit)
+      titleCredit.textContent =
+        slide.credit || "GRAVITATIONAL ANOMALY & WORMHOLE DIVISION";
+    buildHazardStripNodes(titleHazardStrip, slide.activeIcons || []);
+    applyMedia(step, slide);
+    requestAnimationFrame(fitTitleLines);
+    return;
+  }
+  if (slide.layout === "disclaimer") {
+    const d1t = $("disc-col1-title");
+    const d1x = $("disc-col1-text");
+    const d2t = $("disc-col2-title");
+    const d2x = $("disc-col2-text");
+    const dcr = $("disc-credit");
+    if (d1t) d1t.textContent = step.col1Title || "";
+    if (d1x) d1x.innerHTML = formatThesisText(step.col1Text || "");
+    if (d2t) d2t.textContent = step.col2Title || "";
+    if (d2x) d2x.innerHTML = formatThesisText(step.col2Text || "");
+    if (dcr) dcr.textContent = step.credit || "";
+    return;
+  }
+  if (workSectorTag) workSectorTag.textContent = slide.sectorTag || "";
+  if (workMainTitle) workMainTitle.textContent = slide.title || "";
+  buildHazardStripNodes(workHazardStrip, slide.activeIcons || []);
+  setWorkLayoutClass(slide.layout);
+  const isTheory = slide.layout === "theory";
+  const isVerdict = slide.layout === "verdict";
+  const isTheses = slide.layout === "theses";
+  const isCinema = slide.layout === "cinema" || slide.layout === "fade-chain";
+  const hasFormula = !!step.formula;
+  if (rigTheoryFormula)
+    rigTheoryFormula.style.display = isTheory ? "block" : "none";
+  if (rigVerdict) rigVerdict.style.display = isVerdict ? "block" : "none";
+  if (rigQuoteBanner)
+    rigQuoteBanner.style.display = isTheses && slide.quote ? "flex" : "none";
+  if (isTheses && slide.quote && quoteBannerText)
+    quoteBannerText.textContent = slide.quote;
+  if (isVerdict && verdictText)
+    verdictText.textContent = `«${slide.quote || ""}»`;
+  if (rigSideFormula)
+    rigSideFormula.style.display =
+      slide.layout === "split" && hasFormula ? "block" : "none";
+  if (rigMainCrt)
+    rigMainCrt.style.display =
+      isTheory || isVerdict || isTheses ? "none" : "block";
+  if (rigCaption) rigCaption.style.display = isCinema ? "block" : "none";
+  if (rigTilesContainer)
+    rigTilesContainer.style.display = isCinema ? "none" : "block";
+  if (isTheory && hasFormula) {
+    if (theoryFormulaCode)
+      theoryFormulaCode.textContent = step.formula.code || "";
+    renderLatexToNode(theoryFormulaKatex, step.formula.latex || "");
+    if (theoryFormulaCaption)
+      theoryFormulaCaption.textContent = step.formula.caption || "";
+  }
+  if (slide.layout === "split" && hasFormula) {
+    if (sideFormulaCode) sideFormulaCode.textContent = step.formula.code || "";
+    renderLatexToNode(sideFormulaKatex, step.formula.latex || "");
+    if (sideFormulaCaption)
+      sideFormulaCaption.textContent = step.formula.caption || "";
+  }
+  if (rigTilesContainer) {
+    rigTilesContainer.classList.remove(
+      "split-mode",
+      "theory-mode",
+      "theses-mode",
+    );
+    rigTilesContainer.classList.add(
+      isTheory || isVerdict
+        ? "theory-mode"
+        : isTheses
+          ? "theses-mode"
+          : "split-mode",
+    );
+    rigTilesContainer.classList.toggle("has-quote", isTheses && !!slide.quote);
+  }
+  if (!isCinema) populateTileSlots(slide, step);
+  if (isCinema) {
+    if (cinemaSetTag)
+      cinemaSetTag.textContent =
+        (slide.sectorTag || "").split("//")[1] || "EXPERIMENT SET";
+    if (cinemaStepNum)
+      cinemaStepNum.innerHTML = `${String(subStep + 1).padStart(2, "0")}<span>/${String(getSlideTotalSubSteps(slide)).padStart(2, "0")}</span>`;
+    if (cinemaPips)
+      cinemaPips.innerHTML = (slide.steps || [])
+        .map(
+          (_, i) =>
+            `<span class="cinema-pip ${i === subStep ? "active" : i < subStep ? "done" : ""}"></span>`,
+        )
+        .join("");
+    if (captionTag)
+      captionTag.textContent = step.intro
+        ? "SET BRIEFING"
+        : `BRIEFING // EXP ${String(subStep).padStart(2, "0")}`;
+    if (captionText)
+      captionText.innerHTML = formatThesisText(step.caption || "");
+    applyMedia(step, slide, { fade: false });
+  } else if (rigMainCrt && rigMainCrt.style.display === "block") {
+    applyMedia(step, slide, { fade: false });
+  }
+  fitAllFormulaNodes();
+  preloadNext(slide, subStep);
+}
+function applyStaticLayoutPositions(slide, subStep) {
+  const G = gsap();
+  const step = (slide.steps || [])[subStep] || {};
+  if (slide.layout === "title" || slide.layout === "thanks") {
+    G.set(titleLeftWall, { x: 0, autoAlpha: 1 });
+    G.set(titleCrtRig, {
+      y: 0,
+      rotationX: 0,
+      autoAlpha: slide.layout === "title" ? 1 : 0,
+    });
+    return;
+  }
+  if (slide.layout === "disclaimer") {
+    if (rigDisclaimer) G.set(rigDisclaimer, { autoAlpha: 1 });
+    return;
+  }
+  G.set(rigTopFrame, { y: 0, autoAlpha: 1 });
+  tileSlots.forEach((s) => {
+    G.set(s.card, { x: 0, z: 0, rotationX: 0, rotationY: 0, opacity: 1 });
+    G.set(s.arm, { scaleX: 1, x: 0, opacity: 1 });
+    G.set([s.code, s.title, s.text], { y: 0, opacity: 1 });
+  });
+  const isTheory = slide.layout === "theory";
+  const isVerdict = slide.layout === "verdict";
+  const isTheses = slide.layout === "theses";
+  const isCinema = slide.layout === "cinema" || slide.layout === "fade-chain";
+  G.set([rigTheoryFormula, rigVerdict], {
+    x: 0,
+    y: 0,
+    z: 0,
+    rotationX: 0,
+    autoAlpha: 0,
+  });
+  if (isTheory) G.set(rigTheoryFormula, { autoAlpha: 1 });
+  if (isVerdict) G.set(rigVerdict, { autoAlpha: 1 });
+  G.set(rigQuoteBanner, { y: 0, autoAlpha: isTheses && slide.quote ? 1 : 0 });
+  G.set(rigTilesContainer, { autoAlpha: isCinema ? 0 : 1 });
+  G.set([tileSlots[0].assembly, tileSlots[1].assembly], {
+    x: 0,
+    y: 0,
+    z: 0,
+    rotationX: 0,
+    rotationY: 0,
+    autoAlpha: isCinema ? 0 : 1,
+  });
+  G.set(rigSideFormula, {
+    x: 0,
+    y: 0,
+    z: 0,
+    rotationY: 0,
+    autoAlpha: slide.layout === "split" && step.formula ? 1 : 0,
+  });
+  G.set(rigCaption, { y: 0, autoAlpha: isCinema ? 1 : 0 });
+  G.set([cinemaMetaLeft, cinemaMetaRight], { autoAlpha: isCinema ? 1 : 0 });
+  if (isCinema) {
+    G.set(rigMainCrt, {
+      x: CRT_CINEMA.x,
+      y: CRT_CINEMA.y,
+      width: CRT_CINEMA.width,
+      height: CRT_CINEMA.height,
+      z: 0,
+      rotationX: 0,
+      autoAlpha: 1,
+    });
+    if (mainCrtGantry) G.set(mainCrtGantry, { autoAlpha: 1, y: 0 });
+    if (mainCrtArm) G.set(mainCrtArm, { autoAlpha: 0, x: 48 });
+  } else if (isTheory || isVerdict || isTheses) {
+    G.set(rigMainCrt, { autoAlpha: 0 });
+  } else if (slide.layout === "split" && step.formula) {
+    G.set(rigMainCrt, {
+      x: CRT_SIDE.x,
+      y: CRT_SIDE.y,
+      width: CRT_SIDE.width,
+      height: CRT_SIDE.height,
+      z: 0,
+      rotationX: 0,
+      autoAlpha: 1,
+    });
+    if (mainCrtGantry) G.set(mainCrtGantry, { autoAlpha: 0, y: -65 });
+    if (mainCrtArm) G.set(mainCrtArm, { autoAlpha: 1, x: 0 });
+  } else {
+    G.set(rigMainCrt, {
+      x: CRT_SIDE_FULL.x,
+      y: CRT_SIDE_FULL.y,
+      width: CRT_SIDE_FULL.width,
+      height: CRT_SIDE_FULL.height,
+      z: 0,
+      rotationX: 0,
+      autoAlpha: 1,
+    });
+    if (mainCrtGantry) G.set(mainCrtGantry, { autoAlpha: 0, y: -65 });
+    if (mainCrtArm) G.set(mainCrtArm, { autoAlpha: 1, x: 0 });
+  }
+  fitAllFormulaNodes();
+}
+
+/* === ZERO-JITTER IDLE === */
+function pauseServoFloat() {
+  state.servoFloatTweens.forEach((tw) => tw.kill());
+  state.servoFloatTweens = [];
+}
+function startIdleServoFloat() {
+  pauseServoFloat();
+  const G = gsap();
+  if (!G) return;
   const slide = slidesData[state.slideIndex];
   if (!slide) return;
-  const totalSlides = slidesData.length;
-  const curSlideNum = String(state.slideIndex + 1).padStart(2, "0");
-  const maxSlideNum = String(totalSlides).padStart(2, "0");
-
-  if (hudChamberReadout) {
-    hudChamberReadout.textContent = `CHAMBER ${curSlideNum} // ${maxSlideNum}`;
-  }
-  if (hudLayoutReadout) {
-    hudLayoutReadout.textContent = `LAYOUT: ${slide.layout.toUpperCase()} // SIM: ${(state.activeSimType || "NONE").toUpperCase()}`;
-  }
-
-  const totalSub = getSlideTotalSubSteps(slide);
-  if (hudSubstepLeds) {
-    let html = "";
-    for (let i = 0; i < totalSub; i++) {
-      const cls =
-        i === state.subStep
-          ? "hud-led-pip active"
-          : i < state.subStep
-            ? "hud-led-pip done"
-            : "hud-led-pip";
-      html += `<span class="${cls}" data-substep="${i}" title="Шаг ${i + 1} из ${totalSub}"></span>`;
-    }
-    hudSubstepLeds.innerHTML = html;
-  }
-
-  if (hudProgressFill) {
-    const pct =
-      ((state.slideIndex + (state.subStep + 1) / totalSub) / totalSlides) * 100;
-    hudProgressFill.style.width = `${Math.min(100, Math.max(4, pct)).toFixed(1)}%`;
+  if (slide.layout === "title" && titleCrtRig) {
+    const tw = G.to(titleCrtRig, {
+      y: 3.5,
+      duration: 4.2,
+      ease: "sine.inOut",
+      yoyo: true,
+      repeat: -1,
+    });
+    state.servoFloatTweens.push(tw);
   }
 }
 
+/* === ANIM PRIMITIVES === */
 function buildHazardStripNodes(container, activeIcons = []) {
   if (!container) return;
   if (container.children.length !== 8) {
@@ -266,261 +804,6 @@ function buildHazardStripNodes(container, activeIcons = []) {
       cell.classList.toggle("active", activeIcons.includes(idx)),
     );
 }
-
-function populateTileSlots(slide, pairIndex, shouldShow = true) {
-  const tiles = slide.tiles || [];
-  const totalPairs = Math.max(1, Math.ceil(tiles.length / 2));
-  const pairTiles = tiles.slice(pairIndex * 2, pairIndex * 2 + 2);
-  if (tileSlots[1] && tileSlots[1].armUse) {
-    tileSlots[1].armUse.setAttribute(
-      "href",
-      slide.layout === "theory" ? "#mech-arm-rig-right" : "#mech-arm-rig",
-    );
-  }
-  tileSlots.forEach((slot, idx) => {
-    const td = pairTiles[idx];
-    if (!td) {
-      slot.assembly.setAttribute("data-has-tile", "0");
-      gsap().set(slot.assembly, { autoAlpha: 0 });
-      return;
-    }
-    slot.assembly.setAttribute("data-has-tile", "1");
-    slot.code.textContent = td.code || `PANEL 0${idx + 1}`;
-    slot.step.textContent = `SUB-MATRIX 0${pairIndex + 1} // 0${totalPairs}`;
-    slot.title.textContent = td.title || "";
-    slot.text.innerHTML = formatThesisText(td.text || "");
-    if (!shouldShow) gsap().set(slot.assembly, { autoAlpha: 0 });
-    else slot.assembly.style.visibility = "visible";
-  });
-}
-
-function syncVideoSource(videoEl, videoSrc) {
-  if (!videoEl) return;
-  const cur = videoEl.getAttribute("data-active-src") || "";
-  if (!videoSrc) {
-    videoEl.setAttribute("data-active-src", "");
-    videoEl.style.opacity = "0";
-    videoEl.pause();
-    if (mainCrtInner) mainCrtInner.classList.remove("video-active");
-    videoEl.classList.remove("is-playing");
-    return;
-  }
-  if (cur === videoSrc) return;
-  videoEl.setAttribute("data-active-src", videoSrc);
-  videoEl.style.opacity = "0";
-  videoEl.src = videoSrc;
-  videoEl.addEventListener(
-    "loadeddata",
-    () => {
-      if (videoEl.videoWidth > 0) {
-        videoEl.style.opacity = "0.9";
-        videoEl.play().catch(() => {});
-      }
-    },
-    { once: true },
-  );
-  videoEl.addEventListener(
-    "error",
-    () => {
-      videoEl.style.opacity = "0";
-    },
-    { once: true },
-  );
-}
-
-function populateSlideContent(slide, subStep) {
-  const pairIndex = getPairIndexForSubStep(slide, subStep);
-  const pairFirstTile = (slide.tiles || [])[pairIndex * 2];
-  state.activeBgTheme = slide.bgTheme || "chamber";
-  state.currentLayout = slide.layout;
-  state.activeSimType =
-    (pairFirstTile && pairFirstTile.simType) || slide.simType || "portal-cube";
-
-  const isChamber = state.activeBgTheme === "chamber";
-  if (obsWindow) obsWindow.style.opacity = isChamber ? "1" : "0.18";
-  if (godRays) godRays.style.opacity = isChamber ? "1" : "0.35";
-
-  if (slide.layout === "title") {
-    if (titleChamberCode)
-      titleChamberCode.textContent = slide.chamberCode || "CHAMBER 09";
-    if (titleLinesWrap)
-      titleLinesWrap.innerHTML = (slide.titleLines || [])
-        .map((l) => `<div class="title-headline-line">${l}</div>`)
-        .join("");
-    if (titleSubtitle) titleSubtitle.textContent = slide.subtitle || "";
-    buildHazardStripNodes(titleHazardStrip, slide.activeIcons || []);
-    if (titleCrtLabel) titleCrtLabel.textContent = slide.crtLabel || "";
-    syncVideoSource(titleCrtVideo, slide.videoSrc);
-    updateHudTelemetry();
-    return;
-  }
-
-  if (workSectorTag) workSectorTag.textContent = slide.sectorTag || "";
-  if (workMainTitle) workMainTitle.textContent = slide.title || "";
-  buildHazardStripNodes(workHazardStrip, slide.activeIcons || []);
-
-  if (slide.formula) {
-    if (slide.layout === "theory") {
-      if (theoryFormulaCode)
-        theoryFormulaCode.textContent = slide.formula.code || "";
-      renderLatexToNode(theoryFormulaKatex, slide.formula.latex || "");
-      if (theoryFormulaCaption)
-        theoryFormulaCaption.textContent = slide.formula.caption || "";
-    } else {
-      if (sideFormulaCode)
-        sideFormulaCode.textContent = slide.formula.code || "";
-      renderLatexToNode(sideFormulaKatex, slide.formula.latex || "");
-      if (sideFormulaCaption)
-        sideFormulaCaption.textContent = slide.formula.caption || "";
-    }
-  }
-
-  const shouldShow = !(slide.layout === "media-shift" && subStep === 0);
-  populateTileSlots(slide, pairIndex, shouldShow);
-
-  if (slide.layout === "theory") {
-    rigTilesContainer.classList.remove("split-mode");
-    rigTilesContainer.classList.add("theory-mode");
-  } else {
-    rigTilesContainer.classList.remove("theory-mode");
-    rigTilesContainer.classList.add("split-mode");
-  }
-
-  if (slide.layout !== "theory") {
-    const lbl =
-      (pairFirstTile && pairFirstTile.crtLabel) || slide.crtLabel || "";
-    if (mainCrtLabel) mainCrtLabel.textContent = lbl;
-    syncVideoSource(mainCrtVideo, slide.videoSrc);
-  }
-  fitAllFormulaNodes();
-  updateHudTelemetry();
-}
-
-function applyStaticLayoutPositions(slide, subStep) {
-  const G = gsap();
-  if (slide.layout === "title") {
-    rigTitle.classList.remove("hidden-rig");
-    rigWorkStage.classList.add("hidden-rig");
-    G.set(titleLeftWall, { x: 0, autoAlpha: 1 });
-    G.set(titleCrtRig, { y: 0, rotationX: 0, autoAlpha: 1 });
-    return;
-  }
-  rigTitle.classList.add("hidden-rig");
-  rigWorkStage.classList.remove("hidden-rig");
-  G.set(rigTopFrame, { y: 0, autoAlpha: 1 });
-  tileSlots.forEach((s) => {
-    G.set(s.card, { x: 0, z: 0, rotationX: 0, rotationY: 0, opacity: 1 });
-    G.set(s.arm, { scaleX: 1, x: 0, opacity: 1 });
-    G.set([s.code, s.title, s.text], { y: 0, opacity: 1 });
-  });
-
-  if (slide.layout === "media-shift") {
-    G.set(rigTheoryFormula, { autoAlpha: 0 });
-    if (subStep === 0) {
-      G.set(rigTilesContainer, { autoAlpha: 0 });
-      G.set([tileSlots[0].assembly, tileSlots[1].assembly], { autoAlpha: 0 });
-      G.set(rigSideFormula, { autoAlpha: 0 });
-      G.set(rigMainCrt, {
-        x: CRT_HERO.x,
-        y: CRT_HERO.y,
-        width: CRT_HERO.width,
-        height: CRT_HERO.height,
-        z: 0,
-        rotationX: 0,
-        autoAlpha: 1,
-      });
-      if (mainCrtGantry) G.set(mainCrtGantry, { autoAlpha: 1, y: 0 });
-      if (mainCrtArm) G.set(mainCrtArm, { autoAlpha: 0, x: 48 });
-    } else {
-      G.set(rigTilesContainer, { autoAlpha: 1 });
-      G.set([tileSlots[0].assembly, tileSlots[1].assembly], {
-        x: 0,
-        y: 0,
-        z: 0,
-        rotationX: 0,
-        rotationY: 0,
-        autoAlpha: 1,
-      });
-      G.set(rigSideFormula, { x: 0, y: 0, z: 0, rotationY: 0, autoAlpha: 1 });
-      G.set(rigMainCrt, {
-        x: CRT_SIDE.x,
-        y: CRT_SIDE.y,
-        width: CRT_SIDE.width,
-        height: CRT_SIDE.height,
-        z: 0,
-        rotationX: 0,
-        autoAlpha: 1,
-      });
-      if (mainCrtGantry) G.set(mainCrtGantry, { autoAlpha: 0, y: -65 });
-      if (mainCrtArm) G.set(mainCrtArm, { autoAlpha: 1, x: 0 });
-    }
-  } else if (slide.layout === "theory") {
-    G.set(rigTheoryFormula, { x: 0, y: 0, z: 0, rotationX: 0, autoAlpha: 1 });
-    G.set(rigTilesContainer, { autoAlpha: 1 });
-    G.set([tileSlots[0].assembly, tileSlots[1].assembly], {
-      x: 0,
-      y: 0,
-      z: 0,
-      rotationX: 0,
-      rotationY: 0,
-      autoAlpha: 1,
-    });
-    G.set(rigSideFormula, { autoAlpha: 0 });
-    G.set(rigMainCrt, { autoAlpha: 0 });
-  } else {
-    G.set(rigTheoryFormula, { autoAlpha: 0 });
-    G.set(rigTilesContainer, { autoAlpha: 1 });
-    G.set([tileSlots[0].assembly, tileSlots[1].assembly], {
-      x: 0,
-      y: 0,
-      z: 0,
-      rotationX: 0,
-      rotationY: 0,
-      autoAlpha: 1,
-    });
-    G.set(rigSideFormula, { x: 0, y: 0, z: 0, rotationY: 0, autoAlpha: 1 });
-    G.set(rigMainCrt, {
-      x: CRT_SIDE.x,
-      y: CRT_SIDE.y,
-      width: CRT_SIDE.width,
-      height: CRT_SIDE.height,
-      z: 0,
-      rotationX: 0,
-      autoAlpha: 1,
-    });
-    if (mainCrtGantry) G.set(mainCrtGantry, { autoAlpha: 0, y: -65 });
-    if (mainCrtArm) G.set(mainCrtArm, { autoAlpha: 1, x: 0 });
-  }
-  fitAllFormulaNodes();
-}
-
-/* === ZERO-JITTER IDLE (ТОЛЬКО ПОДВЕСНОЙ ТИТУЛЬНЫЙ ЭЛТ, ТЕКСТ НЕПОДВИЖЕН) === */
-function pauseServoFloat() {
-  state.servoFloatTweens.forEach((tw) => tw.kill());
-  state.servoFloatTweens = [];
-}
-
-function startIdleServoFloat() {
-  pauseServoFloat();
-  const G = gsap();
-  if (!G) return;
-  const slide = slidesData[state.slideIndex];
-  if (!slide) return;
-
-  // Качаем ТОЛЬКО подвесной монитор на титульном слайде — все текстовые плиты и формулы стоят монолитно
-  if (slide.layout === "title" && titleCrtRig) {
-    const tw = G.to(titleCrtRig, {
-      y: 3.5,
-      duration: 4.2,
-      ease: "sine.inOut",
-      yoyo: true,
-      repeat: -1,
-    });
-    state.servoFloatTweens.push(tw);
-  }
-}
-
-/* === КАСКАД ВНИМАНИЯ ВНУТРИ ПЛИТЫ ТЕЗИСА === */
 function animateTileInnerCascade(slot, delay = 0) {
   const G = gsap();
   if (!G || !slot) return;
@@ -552,8 +835,6 @@ function animateTileInnerCascade(slot, delay = 0) {
     },
   );
 }
-
-/* === АНИМАЦИЯ ЛУЧА ЭЛТ И СМЕНЫ ПАРЫ ПЛИТ === */
 function animateCrtBeamSwitch(innerEl, beamEl, onMid) {
   const G = gsap();
   if (!G || !innerEl || !beamEl) {
@@ -593,40 +874,116 @@ function animateCrtBeamSwitch(innerEl, beamEl, onMid) {
   );
 }
 
-function animateTilePairSwap(slide, newPairIndex, newSubStep) {
+/* === STEP SWAPS === */
+function cinemaSwap(slide, newSubStep, fade) {
+  const G = gsap();
+  state.isAnimating = true;
+  state.subStep = newSubStep;
+  pauseServoFloat();
+  const step = (slide.steps || [])[newSubStep] || {};
+  if (fade && step.video) applyMedia(step, slide, { fade: true });
+  else
+    animateCrtBeamSwitch(mainCrtInner, mainCrtBeam, () =>
+      applyMedia(step, slide),
+    );
+  if (G) {
+    G.fromTo(
+      rigCaption,
+      { opacity: 0, y: 12 },
+      { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" },
+    );
+    G.fromTo(
+      cinemaStepNum,
+      { opacity: 0, y: -10 },
+      { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" },
+    );
+  }
+  if (captionTag)
+    captionTag.textContent = step.intro
+      ? "SET BRIEFING"
+      : `BRIEFING // EXP ${String(newSubStep).padStart(2, "0")}`;
+  if (captionText) captionText.innerHTML = formatThesisText(step.caption || "");
+  if (cinemaStepNum)
+    cinemaStepNum.innerHTML = `${String(newSubStep + 1).padStart(2, "0")}<span>/${String(getSlideTotalSubSteps(slide)).padStart(2, "0")}</span>`;
+  if (cinemaPips)
+    cinemaPips.innerHTML = (slide.steps || [])
+      .map(
+        (_, i) =>
+          `<span class="cinema-pip ${i === newSubStep ? "active" : i < newSubStep ? "done" : ""}"></span>`,
+      )
+      .join("");
+  window.setTimeout(
+    () => {
+      state.isAnimating = false;
+      startIdleServoFloat();
+      scheduleAutoChain(slide);
+    },
+    fade ? 650 : 420,
+  );
+  preloadNext(slide, newSubStep);
+}
+function clearAutoChain() {
+  if (state.autoChainTimer) {
+    clearTimeout(state.autoChainTimer);
+    state.autoChainTimer = null;
+  }
+}
+function scheduleAutoChain(slide) {
+  clearAutoChain();
+  if (!slide || !slide.autoChain) return;
+  const dur =
+    activeVid && activeVid.duration && isFinite(activeVid.duration)
+      ? activeVid.duration * 1000
+      : 8000;
+  state.autoChainTimer = window.setTimeout(
+    () => {
+      if (state.isAnimating || state.isMapOpen) {
+        scheduleAutoChain(slide);
+        return;
+      }
+      cinemaSwap(
+        slide,
+        (state.subStep + 1) % getSlideTotalSubSteps(slide),
+        true,
+      );
+    },
+    Math.max(4000, dur),
+  );
+}
+function animateTilePairSwap(slide, newSubStep) {
   const G = gsap();
   if (!G) return;
   state.isAnimating = true;
   state.subStep = newSubStep;
   pauseServoFloat();
-
-  const pf = (slide.tiles || [])[newPairIndex * 2];
-  const nextSim = (pf && pf.simType) || slide.simType || state.activeSimType;
-  const nextLbl = (pf && pf.crtLabel) || slide.crtLabel || "";
-
-  if (
-    slide.layout !== "theory" &&
-    (nextSim !== state.activeSimType || (pf && pf.crtLabel))
-  ) {
-    animateCrtBeamSwitch(mainCrtInner, mainCrtBeam, () => {
-      state.activeSimType = nextSim;
-      if (nextLbl && mainCrtLabel) mainCrtLabel.textContent = nextLbl;
-      updateHudTelemetry();
-    });
-  } else {
-    updateHudTelemetry();
+  const step = (slide.steps || [])[newSubStep] || {};
+  const nextSrc =
+    step.video ||
+    step.image ||
+    step.diagram ||
+    (step.intro ? "intro" : step.sim) ||
+    "";
+  if (slide.layout === "split" && nextSrc && nextSrc !== currentMainSrc) {
+    animateCrtBeamSwitch(mainCrtInner, mainCrtBeam, () =>
+      applyMedia(step, slide),
+    );
   }
-
+  if (slide.layout === "split" && step.formula)
+    pulseFormulaScanBeam(sideScanBeam);
+  const mode = rigTilesContainer.classList.contains("theory-mode")
+    ? "theory"
+    : rigTilesContainer.classList.contains("theses-mode")
+      ? "theses"
+      : "split";
   const tl = G.timeline({
     onComplete: () => {
       state.isAnimating = false;
+      fitAllFormulaNodes();
       startIdleServoFloat();
     },
   });
-
-  // 1. ГИДРАВЛИЧЕСКИЙ ОТВОД НАЗАД (Сжатие поршня)
   tileSlots.forEach((slot, idx) => {
-    const rm = slide.layout === "theory" && idx === 1;
+    const rm = mode !== "split" && idx === 1;
     const dir = rm ? 1 : -1;
     tl.to(
       slot.card,
@@ -652,12 +1009,10 @@ function animateTilePairSwap(slide, newPairIndex, newSubStep) {
       idx * 0.04,
     );
   });
-
-  // 2. СМЕНА КОНТЕНТА
   tl.add(() => {
-    populateTileSlots(slide, newPairIndex, true);
+    populateTileSlots(slide, step);
     tileSlots.forEach((slot, idx) => {
-      const rm = slide.layout === "theory" && idx === 1;
+      const rm = mode !== "split" && idx === 1;
       const dir = rm ? 1 : -1;
       G.set(slot.card, {
         rotationY: -28 * dir,
@@ -668,9 +1023,11 @@ function animateTilePairSwap(slide, newPairIndex, newSubStep) {
       G.set(slot.arm, { scaleX: 0.58, x: 28 * dir, opacity: 0.35 });
     });
   });
-
-  // 3. ТОЧНАЯ ПОСАДКА В ПАЗ + МИКРО-КАСКАД ТЕКСТА
   tileSlots.forEach((slot, idx) => {
+    if (slot.assembly.getAttribute("data-has-tile") !== "1") {
+      G.set(slot.assembly, { autoAlpha: 0 });
+      return;
+    }
     tl.to(
       slot.arm,
       { duration: 0.36, scaleX: 1, x: 0, opacity: 1, ease: "expo.out" },
@@ -693,192 +1050,78 @@ function animateTilePairSwap(slide, newPairIndex, newSubStep) {
   });
 }
 
-function animateMediaShiftStep(slide, toShifted) {
-  const G = gsap();
-  if (!G) return;
-  state.isAnimating = true;
-  state.subStep = toShifted ? 1 : 0;
-  pauseServoFloat();
-  updateHudTelemetry();
-
-  const tl = G.timeline({
-    onComplete: () => {
-      state.isAnimating = false;
-      fitAllFormulaNodes();
-      startIdleServoFloat();
-    },
-  });
-
-  if (toShifted) {
-    populateTileSlots(slide, 0, true);
-    rigTilesContainer.classList.remove("theory-mode");
-    rigTilesContainer.classList.add("split-mode");
-    G.set(rigTilesContainer, { autoAlpha: 1 });
-    G.set([tileSlots[0].assembly, tileSlots[1].assembly], {
-      x: -720,
-      y: 0,
-      z: -140,
-      rotationY: -28,
-      autoAlpha: 0,
-    });
-    G.set([tileSlots[0].card, tileSlots[1].card], {
-      x: 0,
-      z: 0,
-      rotationX: 0,
-      rotationY: 0,
-      opacity: 1,
-    });
-    G.set([tileSlots[0].arm, tileSlots[1].arm], {
-      scaleX: 0.65,
-      x: -24,
-      opacity: 1,
-    });
-    G.set(rigSideFormula, {
-      x: 560,
-      y: 0,
-      z: -120,
-      rotationY: 24,
-      autoAlpha: 0,
-    });
-    fitAllFormulaNodes();
-
-    tl.to(
-      rigMainCrt,
-      {
-        duration: 0.56,
-        x: CRT_SIDE.x,
-        y: CRT_SIDE.y,
-        width: CRT_SIDE.width,
-        height: CRT_SIDE.height,
-        ease: "expo.inOut",
-      },
-      0,
-    );
-    if (mainCrtGantry)
-      tl.to(
-        mainCrtGantry,
-        { duration: 0.25, autoAlpha: 0, y: -65, ease: "power2.in" },
-        0,
-      );
-    if (mainCrtArm) {
-      G.set(mainCrtArm, { x: 48, autoAlpha: 0 });
-      tl.to(
-        mainCrtArm,
-        { duration: 0.38, autoAlpha: 1, x: 0, ease: "expo.out" },
-        0.18,
-      );
-    }
-    tl.to(
-      rigSideFormula,
-      {
-        duration: 0.44,
-        x: 0,
-        z: 0,
-        rotationY: 0,
-        autoAlpha: 1,
-        ease: "expo.out",
-        onStart: () => pulseFormulaScanBeam(sideScanBeam),
-      },
-      0.14,
-    );
-    tileSlots.forEach((slot, idx) => {
-      tl.to(
-        slot.assembly,
-        {
-          duration: 0.46,
-          x: 0,
-          z: 0,
-          rotationY: 0,
-          autoAlpha: 1,
-          ease: "expo.out",
-          onStart: () => animateTileInnerCascade(slot, 0.06),
-        },
-        0.18 + idx * 0.06,
-      );
-      tl.to(
-        slot.arm,
-        { duration: 0.42, scaleX: 1, x: 0, ease: "expo.out" },
-        0.18 + idx * 0.06,
-      );
-    });
-  } else {
-    tileSlots.forEach((slot, idx) => {
-      tl.to(
-        slot.assembly,
-        {
-          duration: 0.32,
-          x: -720,
-          z: -140,
-          rotationY: -28,
-          autoAlpha: 0,
-          ease: "power2.in",
-        },
-        idx * 0.04,
-      );
-    });
-    tl.to(
-      rigSideFormula,
-      {
-        duration: 0.3,
-        x: 560,
-        z: -120,
-        rotationY: 24,
-        autoAlpha: 0,
-        ease: "power2.in",
-      },
-      0.02,
-    );
-    tl.to(
-      rigMainCrt,
-      {
-        duration: 0.56,
-        x: CRT_HERO.x,
-        y: CRT_HERO.y,
-        width: CRT_HERO.width,
-        height: CRT_HERO.height,
-        ease: "expo.inOut",
-      },
-      0.1,
-    );
-    if (mainCrtArm)
-      tl.to(
-        mainCrtArm,
-        { duration: 0.24, autoAlpha: 0, x: 48, ease: "power2.in" },
-        0.04,
-      );
-    if (mainCrtGantry)
-      tl.to(
-        mainCrtGantry,
-        { duration: 0.36, autoAlpha: 1, y: 0, ease: "expo.out" },
-        0.2,
-      );
-    tl.add(() => {
-      G.set(rigTilesContainer, { autoAlpha: 0 });
-      G.set([tileSlots[0].assembly, tileSlots[1].assembly], { autoAlpha: 0 });
-      G.set(rigSideFormula, { autoAlpha: 0 });
-    });
-  }
+/* === SLIDE TRANSITIONS === */
+/* === ГРУППЫ ЛЕЙАУТОВ ДЛЯ ХОРЕОГРАФИИ ПЕРЕХОДОВ === */
+function layoutGroup(layout) {
+  if (layout === "title" || layout === "thanks") return "wall";
+  if (layout === "disclaimer") return "disclaimer";
+  if (layout === "theory" || layout === "verdict") return "monolith";
+  if (layout === "theses") return "theses";
+  if (layout === "cinema" || layout === "fade-chain") return "cinema";
+  return "split";
 }
 
-/* === ПЕРЕХОД МЕЖДУ СЛАЙДАМИ (ТОЧНАЯ ПРОМЫШЛЕННАЯ ХОРЕОГРАФИЯ) === */
+/* === ПЕРЕХОД МЕЖДУ СЛАЙДАМИ === */
 function goToSlide(idx, subStep = 0, immediate = false) {
   if (state.isAnimating && !immediate) return;
   const target = slidesData[idx];
   if (!target) return;
   const prev = slidesData[state.slideIndex];
-  const prevSub = state.subStep;
+  clearAutoChain();
+  stopAllVideos();
   state.slideIndex = idx;
   state.subStep = subStep;
   updateTerminalActiveCard();
-
-  if (immediate || !gsap() || !prev) {
+  const G = gsap();
+  if (immediate || !G || !prev) {
     populateSlideContent(target, subStep);
     applyStaticLayoutPositions(target, subStep);
     startIdleServoFloat();
+    scheduleAutoChain(target);
+    return;
+  }
+  const pg = layoutGroup(prev.layout);
+  const tg = layoutGroup(target.layout);
+
+  /* --- ОСОБЫЙ СЛУЧАЙ: ДИСКЛЕЙМЕР — ЧИСТЫЙ FADE, БЕЗ МЕХАНИКИ --- */
+  if (pg === "disclaimer" || tg === "disclaimer") {
+    state.isAnimating = true;
+    pauseServoFloat();
+    const outRig =
+      prev.layout === "disclaimer"
+        ? rigDisclaimer
+        : prev.layout === "title" || prev.layout === "thanks"
+          ? rigTitle
+          : rigWorkStage;
+    const inRig =
+      target.layout === "disclaimer"
+        ? rigDisclaimer
+        : target.layout === "title" || target.layout === "thanks"
+          ? rigTitle
+          : rigWorkStage;
+    populateSlideContent(target, subStep);
+    applyStaticLayoutPositions(target, subStep);
+    if (outRig !== inRig) outRig.classList.remove("hidden-rig");
+    const tl = G.timeline({
+      onComplete: () => {
+        if (outRig !== inRig) outRig.classList.add("hidden-rig");
+        state.isAnimating = false;
+        fitAllFormulaNodes();
+        startIdleServoFloat();
+        scheduleAutoChain(target);
+      },
+    });
+    if (outRig !== inRig)
+      tl.to(outRig, { autoAlpha: 0, duration: 0.45, ease: "power2.inOut" }, 0);
+    tl.fromTo(
+      inRig,
+      { autoAlpha: 0 },
+      { autoAlpha: 1, duration: 0.45, ease: "power2.inOut" },
+      0,
+    );
     return;
   }
 
-  const G = gsap();
   state.isAnimating = true;
   pauseServoFloat();
   const tl = G.timeline({
@@ -886,33 +1129,36 @@ function goToSlide(idx, subStep = 0, immediate = false) {
       state.isAnimating = false;
       fitAllFormulaNodes();
       startIdleServoFloat();
+      scheduleAutoChain(target);
     },
   });
 
-  // === ЧАСТЬ 1: ВЫХОД ПРЕДЫДУЩЕГО СЛАЙДА ===
-  if (prev.layout === "title") {
+  /* ===== ЧАСТЬ 1: ВЫХОД ПРЕДЫДУЩЕГО СЛАЙДА ===== */
+  if (pg === "wall") {
     animateCrtBeamSwitch(titleCrtInner, titleCrtBeam);
     tl.to(titleLeftWall, { duration: 0.36, x: -840, ease: "power2.in" }, 0);
-    tl.to(
-      titleCrtRig,
-      {
-        duration: 0.34,
-        y: -640,
-        rotationX: 8,
-        autoAlpha: 0,
-        ease: "power2.in",
-      },
-      0.04,
-    );
+    if (prev.layout === "title") {
+      tl.to(
+        titleCrtRig,
+        {
+          duration: 0.34,
+          y: -640,
+          rotationX: 8,
+          autoAlpha: 0,
+          ease: "power2.in",
+        },
+        0.04,
+      );
+    }
   } else {
     tl.to(
       rigTopFrame,
       { duration: 0.28, y: -160, autoAlpha: 0, ease: "power2.in" },
       0,
     );
-    if (prev.layout === "theory") {
+    if (pg === "monolith") {
       tl.to(
-        rigTheoryFormula,
+        [rigTheoryFormula, rigVerdict],
         {
           duration: 0.32,
           y: -340,
@@ -947,19 +1193,54 @@ function goToSlide(idx, subStep = 0, immediate = false) {
         },
         0.08,
       );
-    } else if (prev.layout === "media-shift" && prevSub === 0) {
+    } else if (pg === "theses") {
+      tl.to(
+        rigQuoteBanner,
+        { duration: 0.26, y: -120, autoAlpha: 0, ease: "power2.in" },
+        0,
+      );
+      tl.to(
+        tileSlots[0].assembly,
+        {
+          duration: 0.32,
+          x: -760,
+          z: -140,
+          rotationY: -26,
+          autoAlpha: 0,
+          ease: "power2.in",
+        },
+        0.05,
+      );
+      tl.to(
+        tileSlots[1].assembly,
+        {
+          duration: 0.32,
+          x: 760,
+          z: -140,
+          rotationY: 26,
+          autoAlpha: 0,
+          ease: "power2.in",
+        },
+        0.08,
+      );
+    } else if (pg === "cinema") {
       animateCrtBeamSwitch(mainCrtInner, mainCrtBeam);
       tl.to(
         rigMainCrt,
         {
           duration: 0.34,
-          y: CRT_HERO.y - 620,
+          y: CRT_CINEMA.y - 620,
           z: -160,
           rotationX: 8,
           autoAlpha: 0,
           ease: "power2.in",
         },
         0.03,
+      );
+      tl.to(
+        [rigCaption, cinemaMetaLeft, cinemaMetaRight],
+        { duration: 0.26, autoAlpha: 0, ease: "power2.in" },
+        0.05,
       );
     } else {
       animateCrtBeamSwitch(mainCrtInner, mainCrtBeam);
@@ -993,7 +1274,7 @@ function goToSlide(idx, subStep = 0, immediate = false) {
         rigMainCrt,
         {
           duration: 0.33,
-          x: CRT_SIDE.x + 720,
+          x: CRT_SIDE_FULL.x + 720,
           z: -140,
           autoAlpha: 0,
           ease: "power2.in",
@@ -1003,25 +1284,29 @@ function goToSlide(idx, subStep = 0, immediate = false) {
     }
   }
 
-  // === СМЕНА ДАННЫХ В DOM ===
+  /* ===== ЧАСТЬ 2: СМЕНА ДАННЫХ В DOM (В «ТЁМНОЙ» ФАЗЕ) ===== */
   tl.add(() => {
     populateSlideContent(target, subStep);
     applyStaticLayoutPositions(target, subStep);
-    if (target.layout === "title") {
+    const hasF = !!(
+      target.steps &&
+      target.steps[subStep] &&
+      target.steps[subStep].formula
+    );
+    if (tg === "wall") {
       G.set(titleLeftWall, { x: -840, autoAlpha: 1 });
       G.set(titleCrtRig, { y: -640, rotationX: 8, autoAlpha: 0 });
     } else {
       G.set(rigTopFrame, { y: -160, autoAlpha: 0 });
-      if (target.layout === "theory") {
-        G.set(rigTheoryFormula, {
+      if (tg === "monolith") {
+        G.set([rigTheoryFormula, rigVerdict], {
           y: -340,
           z: -140,
           rotationX: 10,
           autoAlpha: 0,
         });
-        if (theoryLeftArm && theoryRightArm) {
+        if (theoryLeftArm && theoryRightArm)
           G.set([theoryLeftArm, theoryRightArm], { y: -28 });
-        }
         G.set(tileSlots[0].assembly, {
           x: -760,
           y: 0,
@@ -1036,19 +1321,30 @@ function goToSlide(idx, subStep = 0, immediate = false) {
           rotationY: 26,
           autoAlpha: 0,
         });
-      } else if (target.layout === "media-shift" && subStep === 0) {
-        G.set(rigTilesContainer, { autoAlpha: 0 });
-        G.set([tileSlots[0].assembly, tileSlots[1].assembly], { autoAlpha: 0 });
-        G.set(rigSideFormula, { autoAlpha: 0 });
+      } else if (tg === "theses") {
+        G.set(rigQuoteBanner, { y: -120, autoAlpha: 0 });
+        G.set(tileSlots[0].assembly, {
+          x: -760,
+          y: 0,
+          z: -140,
+          rotationY: -26,
+          autoAlpha: 0,
+        });
+        G.set(tileSlots[1].assembly, {
+          x: 760,
+          y: 0,
+          z: -140,
+          rotationY: 26,
+          autoAlpha: 0,
+        });
+      } else if (tg === "cinema") {
         G.set(rigMainCrt, {
-          x: CRT_HERO.x,
-          y: CRT_HERO.y - 620,
-          width: CRT_HERO.width,
-          height: CRT_HERO.height,
+          y: CRT_CINEMA.y - 620,
           z: -160,
           rotationX: 8,
           autoAlpha: 0,
         });
+        G.set([rigCaption, cinemaMetaLeft, cinemaMetaRight], { autoAlpha: 0 });
       } else {
         G.set(rigTilesContainer, { autoAlpha: 1 });
         G.set([tileSlots[0].assembly, tileSlots[1].assembly], {
@@ -1067,10 +1363,7 @@ function goToSlide(idx, subStep = 0, immediate = false) {
         });
         if (sideFormulaArm) G.set(sideFormulaArm, { scaleX: 0.6, x: 24 });
         G.set(rigMainCrt, {
-          x: CRT_SIDE.x + 720,
-          y: CRT_SIDE.y,
-          width: CRT_SIDE.width,
-          height: CRT_SIDE.height,
+          x: (hasF ? CRT_SIDE.x : CRT_SIDE_FULL.x) + 720,
           z: -140,
           autoAlpha: 0,
         });
@@ -1078,26 +1371,28 @@ function goToSlide(idx, subStep = 0, immediate = false) {
     }
   });
 
-  // === ЧАСТЬ 2: ВХОД И ФИКСАЦИЯ НОВОГО СЛАЙДА ===
-  if (target.layout === "title") {
+  /* ===== ЧАСТЬ 3: ВХОД И ФИКСАЦИЯ НОВОГО СЛАЙДА ===== */
+  if (tg === "wall") {
     tl.to(titleLeftWall, {
       duration: 0.46,
       x: 0,
       autoAlpha: 1,
       ease: "expo.out",
     });
-    tl.to(
-      titleCrtRig,
-      {
-        duration: 0.5,
-        y: 0,
-        rotationX: 0,
-        autoAlpha: 1,
-        ease: "expo.out",
-        onStart: () => animateCrtBeamSwitch(titleCrtInner, titleCrtBeam),
-      },
-      "-=0.38",
-    );
+    if (target.layout === "title") {
+      tl.to(
+        titleCrtRig,
+        {
+          duration: 0.5,
+          y: 0,
+          rotationX: 0,
+          autoAlpha: 1,
+          ease: "expo.out",
+          onStart: () => animateCrtBeamSwitch(titleCrtInner, titleCrtBeam),
+        },
+        "-=0.38",
+      );
+    }
   } else {
     tl.to(rigTopFrame, {
       duration: 0.38,
@@ -1105,9 +1400,9 @@ function goToSlide(idx, subStep = 0, immediate = false) {
       autoAlpha: 1,
       ease: "expo.out",
     });
-    if (target.layout === "theory") {
+    if (tg === "monolith") {
       tl.to(
-        rigTheoryFormula,
+        [rigTheoryFormula, rigVerdict],
         {
           duration: 0.44,
           y: 0,
@@ -1127,6 +1422,10 @@ function goToSlide(idx, subStep = 0, immediate = false) {
         );
       }
       tileSlots.forEach((slot, i) => {
+        if (slot.assembly.getAttribute("data-has-tile") !== "1") {
+          G.set(slot.assembly, { autoAlpha: 0 });
+          return;
+        }
         tl.to(
           slot.assembly,
           {
@@ -1143,13 +1442,40 @@ function goToSlide(idx, subStep = 0, immediate = false) {
           `-=${i === 0 ? 0.32 : 0.38}`,
         );
       });
-    } else if (target.layout === "media-shift" && subStep === 0) {
+    } else if (tg === "theses") {
+      if (target.quote)
+        tl.to(
+          rigQuoteBanner,
+          { duration: 0.4, y: 0, autoAlpha: 1, ease: "expo.out" },
+          "-=0.28",
+        );
+      tileSlots.forEach((slot, i) => {
+        if (slot.assembly.getAttribute("data-has-tile") !== "1") {
+          G.set(slot.assembly, { autoAlpha: 0 });
+          return;
+        }
+        tl.to(
+          slot.assembly,
+          {
+            duration: 0.44,
+            x: 0,
+            y: 0,
+            z: 0,
+            rotationX: 0,
+            rotationY: 0,
+            autoAlpha: 1,
+            ease: "expo.out",
+            onStart: () => animateTileInnerCascade(slot, 0.06),
+          },
+          `-=${i === 0 ? 0.32 : 0.38}`,
+        );
+      });
+    } else if (tg === "cinema") {
       tl.to(
         rigMainCrt,
         {
           duration: 0.48,
-          x: CRT_HERO.x,
-          y: CRT_HERO.y,
+          y: CRT_CINEMA.y,
           z: 0,
           rotationX: 0,
           autoAlpha: 1,
@@ -1158,8 +1484,22 @@ function goToSlide(idx, subStep = 0, immediate = false) {
         },
         "-=0.28",
       );
+      tl.to(
+        [rigCaption, cinemaMetaLeft, cinemaMetaRight],
+        { duration: 0.4, autoAlpha: 1, ease: "expo.out" },
+        "-=0.3",
+      );
     } else {
+      const hasF = !!(
+        target.steps &&
+        target.steps[subStep] &&
+        target.steps[subStep].formula
+      );
       tileSlots.forEach((slot, i) => {
+        if (slot.assembly.getAttribute("data-has-tile") !== "1") {
+          G.set(slot.assembly, { autoAlpha: 0 });
+          return;
+        }
         tl.to(
           slot.assembly,
           {
@@ -1175,31 +1515,32 @@ function goToSlide(idx, subStep = 0, immediate = false) {
           `-=${i === 0 ? 0.3 : 0.38}`,
         );
       });
-      tl.to(
-        rigSideFormula,
-        {
-          duration: 0.42,
-          x: 0,
-          z: 0,
-          rotationY: 0,
-          autoAlpha: 1,
-          ease: "expo.out",
-          onStart: () => pulseFormulaScanBeam(sideScanBeam),
-        },
-        "-=0.36",
-      );
-      if (sideFormulaArm) {
+      if (hasF) {
         tl.to(
-          sideFormulaArm,
-          { duration: 0.4, scaleX: 1, x: 0, ease: "expo.out" },
-          "<",
+          rigSideFormula,
+          {
+            duration: 0.42,
+            x: 0,
+            z: 0,
+            rotationY: 0,
+            autoAlpha: 1,
+            ease: "expo.out",
+            onStart: () => pulseFormulaScanBeam(sideScanBeam),
+          },
+          "-=0.36",
         );
+        if (sideFormulaArm)
+          tl.to(
+            sideFormulaArm,
+            { duration: 0.4, scaleX: 1, x: 0, ease: "expo.out" },
+            "<",
+          );
       }
       tl.to(
         rigMainCrt,
         {
           duration: 0.46,
-          x: CRT_SIDE.x,
+          x: hasF ? CRT_SIDE.x : CRT_SIDE_FULL.x,
           z: 0,
           autoAlpha: 1,
           ease: "expo.out",
@@ -1219,41 +1560,37 @@ function stepNext() {
   const total = getSlideTotalSubSteps(cur);
   if (state.subStep + 1 < total) {
     const ns = state.subStep + 1;
-    if (cur.layout === "media-shift" && state.subStep === 0)
-      animateMediaShiftStep(cur, true);
-    else animateTilePairSwap(cur, getPairIndexForSubStep(cur, ns), ns);
+    clearAutoChain();
+    if (cur.layout === "cinema" || cur.layout === "fade-chain")
+      cinemaSwap(cur, ns, cur.layout === "fade-chain");
+    else animateTilePairSwap(cur, ns);
     return;
   }
   if (state.slideIndex + 1 < slidesData.length)
     goToSlide(state.slideIndex + 1, 0);
 }
-
 function stepPrev() {
   if (state.isAnimating || state.isMapOpen) return;
   const cur = slidesData[state.slideIndex];
   if (!cur) return;
   if (state.subStep > 0) {
     const ps = state.subStep - 1;
-    if (cur.layout === "media-shift" && ps === 0)
-      animateMediaShiftStep(cur, false);
-    else animateTilePairSwap(cur, getPairIndexForSubStep(cur, ps), ps);
+    clearAutoChain();
+    if (cur.layout === "cinema" || cur.layout === "fade-chain")
+      cinemaSwap(cur, ps, cur.layout === "fade-chain");
+    else animateTilePairSwap(cur, ps);
     return;
   }
   if (state.slideIndex > 0) {
     const pi = state.slideIndex - 1;
-    const prev = slidesData[pi];
-    goToSlide(pi, getSlideTotalSubSteps(prev) - 1);
+    goToSlide(pi, getSlideTotalSubSteps(slidesData[pi]) - 1);
   }
 }
-
 function toggleFullscreen() {
-  if (!document.fullscreenElement) {
+  if (!document.fullscreenElement)
     document.documentElement.requestFullscreen?.().catch(() => {});
-  } else {
-    document.exitFullscreen?.().catch(() => {});
-  }
+  else document.exitFullscreen?.().catch(() => {});
 }
-
 function initNavigation() {
   window.addEventListener("keydown", (e) => {
     const k = e.key;
@@ -1283,36 +1620,6 @@ function initNavigation() {
       stepPrev();
     }
   });
-
-  // Кнопки тактического HUD-бара
-  hudBtnPrev?.addEventListener("click", stepPrev);
-  hudBtnNext?.addEventListener("click", stepNext);
-  hudBtnMap?.addEventListener("click", () => toggleSlideMap());
-  hudBtnFs?.addEventListener("click", toggleFullscreen);
-
-  // Клик по светодиодным индикаторам подшагов (быстрый переход внутри слайда)
-  hudSubstepLeds?.addEventListener("click", (e) => {
-    const pip = e.target.closest(".hud-led-pip");
-    if (!pip || state.isAnimating) return;
-    const targetSub = parseInt(pip.getAttribute("data-substep"), 10);
-    if (Number.isNaN(targetSub) || targetSub === state.subStep) return;
-    const cur = slidesData[state.slideIndex];
-    if (!cur) return;
-    if (
-      cur.layout === "media-shift" &&
-      (targetSub === 0 || state.subStep === 0)
-    ) {
-      if (targetSub === 0) animateMediaShiftStep(cur, false);
-      else goToSlide(state.slideIndex, targetSub, false);
-    } else {
-      animateTilePairSwap(
-        cur,
-        getPairIndexForSubStep(cur, targetSub),
-        targetSub,
-      );
-    }
-  });
-
   let lastWheel = 0;
   window.addEventListener(
     "wheel",
@@ -1325,7 +1632,6 @@ function initNavigation() {
     },
     { passive: true },
   );
-
   let touchX = 0;
   window.addEventListener(
     "touchstart",
@@ -1343,7 +1649,6 @@ function initNavigation() {
     },
     { passive: true },
   );
-
   window.addEventListener("resize", fitStageToScreen);
 }
 
@@ -1355,12 +1660,7 @@ function buildTerminalMap() {
     const sc = getSlideTotalSubSteps(slide);
     const card = document.createElement("div");
     card.className = "terminal-card";
-    card.innerHTML = `
-      <div class="terminal-card-id">
-        <span>SECTOR 0${idx + 1} // LAYOUT: ${slide.layout.toUpperCase()}</span>
-        <span>BG: ${(slide.bgTheme || "chamber").toUpperCase()} // ${sc} STEP(S)</span>
-      </div>
-      <div class="terminal-card-title">${slide.layout === "title" ? (slide.titleLines || []).join(" ") : slide.title}</div>`;
+    card.innerHTML = `<div class="terminal-card-id"><span>SECTOR ${String(idx + 1).padStart(2, "0")} // LAYOUT: ${slide.layout.toUpperCase()}</span><span>BG: ${(slide.bgTheme || "chamber").toUpperCase()} // ${sc} STEP(S)</span></div><div class="terminal-card-title">${slide.layout === "title" || slide.layout === "thanks" ? (slide.titleLines || []).join(" ") : slide.title}</div>`;
     card.addEventListener("click", () => {
       toggleSlideMap(false);
       goToSlide(idx, 0);
@@ -1368,58 +1668,30 @@ function buildTerminalMap() {
     terminalList.appendChild(card);
   });
 }
-
 function updateTerminalActiveCard() {
   if (!terminalList) return;
   terminalList
     .querySelectorAll(".terminal-card")
     .forEach((c, i) => c.classList.toggle("current", i === state.slideIndex));
 }
-
 function toggleSlideMap(force) {
   state.isMapOpen = typeof force === "boolean" ? force : !state.isMapOpen;
   if (mapModal) mapModal.classList.toggle("hidden", !state.isMapOpen);
 }
 
-/* === VIDEO MANAGEMENT === */
-function initVideoManagement() {
-  const wire = (inner, vid) => {
-    if (!inner || !vid) return;
-    const show = () => {
-      if (vid.getAttribute("src") && vid.videoWidth > 0 && !vid.error) {
-        inner.classList.add("video-active");
-        vid.classList.add("is-playing");
-      }
-    };
-    const hide = () => {
-      inner.classList.remove("video-active");
-      vid.classList.remove("is-playing");
-    };
-    vid.addEventListener("loadeddata", show);
-    vid.addEventListener("playing", show);
-    vid.addEventListener("error", hide);
-    vid.addEventListener("emptied", hide);
-    vid.addEventListener("abort", hide);
-  };
-  wire(mainCrtInner, mainCrtVideo);
-  wire(titleCrtInner, titleCrtVideo);
-}
-
 /* === PRELOADER === */
-function runPreloader(onReady) {
+function runPreloader() {
   const pre = $("preloader");
   const bar = $("preloader-bar");
   const pct = $("preloader-percent");
   const stl = $("preloader-status-line");
   let done = false;
   let prog = 0;
-
   const setP = (v) => {
     prog = Math.min(100, Math.max(prog, v));
     if (bar) bar.style.width = `${prog}%`;
     if (pct) pct.textContent = `${String(Math.round(prog)).padStart(3, "0")}%`;
   };
-
   const finish = () => {
     if (done) return;
     done = true;
@@ -1430,15 +1702,12 @@ function runPreloader(onReady) {
         "[OK] CHAMBER 09 READY. INITIATING PRESENTATION SEQUENCE.";
     setTimeout(() => {
       if (pre) pre.classList.add("loaded");
-      if (onReady) onReady();
     }, 260);
   };
-
   const ticker = setInterval(() => {
     if (prog < 90) setP(prog + 24);
     else clearInterval(ticker);
   }, 80);
-
   const fp = document.fonts?.ready || Promise.resolve();
   fp.then(() => setTimeout(finish, 320));
   setTimeout(finish, 3200);
@@ -1450,7 +1719,6 @@ export function bootApertureEngine() {
   bakeConcreteNoise();
   buildTerminalMap();
   initNavigation();
-  initVideoManagement();
   startRenderLoops();
   goToSlide(0, 0, true);
   runPreloader();

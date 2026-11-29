@@ -56,7 +56,6 @@
         </div>
       </div>
     </div>
-
     <!-- =================================================================
          МАСШТАБИРУЕМАЯ СЦЕНА 1920×1080
          ================================================================= -->
@@ -79,7 +78,6 @@
                 <feMergeNode in="SourceGraphic" />
               </feMerge>
             </filter>
-
             <!-- Логотип Aperture Science (8-лепестковая диафрагма) -->
             <g id="aperture-logo">
               <path
@@ -115,7 +113,6 @@
                 fill="currentColor"
               />
             </g>
-
             <!-- Жёлто-чёрный кабельный хомут -->
             <g id="aperture-cable-clamp">
               <rect
@@ -134,7 +131,6 @@
               <circle cx="0" cy="-10" r="1.6" fill="#0b0d11" />
               <circle cx="0" cy="10" r="1.6" fill="#0b0d11" />
             </g>
-
             <!-- ЛЕВЫЙ гидравлический манипулятор -->
             <g id="mech-arm-rig">
               <rect
@@ -264,7 +260,6 @@
               <circle cx="158" cy="100" r="4" fill="#10141c" />
               <circle cx="158" cy="164" r="4" fill="#10141c" />
             </g>
-
             <!-- ПРАВЫЙ манипулятор (зеркальный) -->
             <g id="mech-arm-rig-right">
               <use
@@ -272,7 +267,6 @@
                 transform="translate(170, 0) scale(-1, 1)"
               />
             </g>
-
             <!-- Потолочный подвес -->
             <g id="ceiling-gantry-rig">
               <rect
@@ -394,7 +388,6 @@
               />
               <circle cx="140" cy="208" r="6" fill="#0d1118" />
             </g>
-
             <!-- 8 ПИКТОГРАММ ОПАСНОСТЕЙ -->
             <g id="hazard-icon-0">
               <rect
@@ -693,13 +686,11 @@
             </g>
           </defs>
         </svg>
-
         <!-- =================================================================
              СЛОЙ 1: ФОН (WEBGL + СТЕНА + 2D MECH)
              ================================================================= -->
         <div id="layer-1-wall" class="scene-layer" aria-hidden="true">
           <canvas id="bg-webgl-canvas" width="1920" height="1080"></canvas>
-
           <!-- Модульная стена камеры + окно наблюдения -->
           <svg
             class="chamber-wall-svg"
@@ -922,10 +913,8 @@
               />
             </g>
           </svg>
-
           <canvas id="bg-mech-canvas" width="1920" height="1080"></canvas>
         </div>
-
         <!-- =================================================================
              СЛОЙ 3: СОДЕРЖИМОЕ (DOM-РИГИ)
              ================================================================= -->
@@ -987,7 +976,7 @@
                       </svg>
                       <div>
                         <div class="stamp-corp-name">APERTURE LABORATORIES</div>
-                        <div class="stamp-chamber-code">
+                        <div id="title-credit" class="stamp-chamber-code">
                           GRAVITATIONAL ANOMALY &amp; WORMHOLE DIVISION
                         </div>
                       </div>
@@ -1024,6 +1013,13 @@
                             playsinline
                             preload="metadata"
                           ></video>
+                          <div class="crt-feed-loader" id="title-crt-loader">
+                            <svg class="loader-logo">
+                              <use href="#aperture-logo" />
+                            </svg>
+                            <div class="loader-line">ACQUIRING FEED</div>
+                            <div class="loader-pct">000%</div>
+                          </div>
                         </div>
                         <div id="title-crt-beam" class="crt-beam-line"></div>
                         <div class="crt-scanlines"></div>
@@ -1041,7 +1037,6 @@
                 </div>
               </div>
             </section>
-
             <!-- ====== РИГ Б: РАБОЧАЯ СЦЕНА ====== -->
             <section
               id="rig-work-stage"
@@ -1062,8 +1057,46 @@
                   class="hazard-strip header-hazard-strip"
                 ></div>
               </header>
-
               <!-- Монументальная формула (theory) -->
+              <div class="cinema-meta-left" id="cinema-meta-left">
+                <div class="cinema-set-tag" id="cinema-set-tag">
+                  EXPERIMENT SET
+                </div>
+                <div class="cinema-step-num" id="cinema-step-num">
+                  01<span>/06</span>
+                </div>
+                <div class="cinema-pips" id="cinema-pips"></div>
+              </div>
+              <div class="cinema-meta-right" id="cinema-meta-right">
+                <div class="cinema-rec"><span class="rec-dot"></span>REC</div>
+                <div class="cinema-feed-tag">FEED // 60Hz</div>
+              </div>
+              <div class="quote-banner concrete-surface" id="rig-quote-banner">
+                <span class="quote-mark">«</span
+                ><span id="quote-banner-text"></span
+                ><span class="quote-mark">»</span>
+              </div>
+              <div class="theory-formula-monolith" id="rig-verdict-quote">
+                <div class="theory-formula-slab concrete-surface verdict-slab">
+                  <div class="theory-formula-header">
+                    <span>FINAL VERDICT // APERTURE-OPTOZORAX</span
+                    ><span class="formula-badge-tag">PHYSICS LAW</span>
+                  </div>
+                  <div class="verdict-quote-text" id="verdict-quote-text"></div>
+                  <div class="theory-caption-box">
+                    Негласный закон физиков, подтверждённый топологической
+                    моделью гравитации.
+                  </div>
+                </div>
+              </div>
+              <div
+                class="cinema-caption concrete-surface"
+                id="rig-cinema-caption"
+              >
+                <span class="caption-polarity"></span>
+                <div class="caption-tag" id="caption-tag">BRIEFING</div>
+                <div class="caption-text" id="caption-text"></div>
+              </div>
               <div
                 id="rig-theory-formula"
                 class="theory-formula-monolith servo-float-target"
@@ -1102,7 +1135,6 @@
                   ></div>
                 </div>
               </div>
-
               <!-- Плиты тезисов -->
               <div
                 id="rig-tiles-container"
@@ -1157,7 +1189,6 @@
                   </div>
                 </div>
               </div>
-
               <!-- Боковая формула -->
               <div
                 id="rig-side-formula"
@@ -1189,7 +1220,6 @@
                   <div id="side-formula-caption" class="formula-caption"></div>
                 </div>
               </div>
-
               <!-- Динамический ЭЛТ -->
               <div id="rig-main-crt" class="crt-dynamic-rig servo-float-target">
                 <svg class="crt-ceiling-gantry" viewBox="0 0 280 235">
@@ -1215,6 +1245,30 @@
                         playsinline
                         preload="metadata"
                       ></video>
+                      <video
+                        class="crt-video-element"
+                        id="main-crt-video-b"
+                        muted
+                        loop
+                        playsinline
+                        preload="auto"
+                      ></video>
+                      <div class="crt-diagram" id="main-crt-diagram"></div>
+                      <img class="crt-image" id="main-crt-image" alt="" />
+                      <div class="crt-intro-card" id="main-crt-intro">
+                        <div class="intro-set-tag" id="intro-set-tag"></div>
+                        <div class="intro-set-num" id="intro-set-num"></div>
+                        <div class="intro-set-title" id="intro-set-title"></div>
+                      </div>
+                      <div class="crt-feed-loader" id="main-crt-loader">
+                        <svg class="loader-logo">
+                          <use href="#aperture-logo" />
+                        </svg>
+                        <div class="loader-line" id="main-loader-line">
+                          ACQUIRING FEED
+                        </div>
+                        <div class="loader-pct" id="main-loader-pct">000%</div>
+                      </div>
                     </div>
                     <div id="main-crt-beam" class="crt-beam-line"></div>
                     <div class="crt-scanlines"></div>
@@ -1232,7 +1286,6 @@
             </section>
           </div>
         </div>
-
         <!-- =================================================================
              СЛОЙ 4: АТМОСФЕРА
              ================================================================= -->
@@ -1957,10 +2010,49 @@
             </g>
           </svg>
         </div>
-
         <!-- =================================================================
              ТЕРМИНАЛ НАВИГАЦИИ
              ================================================================= -->
+        <div class="slide hidden-rig" id="rig-disclaimer">
+          <div class="disclaimer-plate concrete-surface">
+            <span class="disclaimer-polarity"></span>
+            <span class="tile-corner-bolt tl"></span
+            ><span class="tile-corner-bolt tr"></span
+            ><span class="tile-corner-bolt bl"></span
+            ><span class="tile-corner-bolt br"></span>
+            <div class="disclaimer-header">
+              <span>SAFETY NOTICE // ОБЯЗАТЕЛЬНО К ПРОЧТЕНИЮ</span>
+              <span class="disclaimer-icons"
+                ><svg><use href="#hazard-icon-0" /></svg
+                ><svg><use href="#hazard-icon-2" /></svg
+                ><svg><use href="#hazard-icon-5" /></svg
+              ></span>
+            </div>
+            <div class="disclaimer-word">ДИСКЛЕЙМЕР</div>
+            <div class="disclaimer-hazard-tape"></div>
+            <div class="disclaimer-cols">
+              <div class="disclaimer-col">
+                <div class="disclaimer-col-title" id="disc-col1-title"></div>
+                <div class="disclaimer-col-text" id="disc-col1-text"></div>
+              </div>
+              <div class="disclaimer-col">
+                <div class="disclaimer-col-title" id="disc-col2-title"></div>
+                <div class="disclaimer-col-text" id="disc-col2-text"></div>
+                <div class="disclaimer-credit" id="disc-credit"></div>
+              </div>
+            </div>
+            <div class="disclaimer-footer">
+              <div class="aperture-stamp-box">
+                <svg><use href="#aperture-logo" /></svg>
+                <div class="stamp-corp-name">APERTURE LABORATORIES</div>
+              </div>
+              <div class="barcode-block">
+                <div class="barcode-bars"></div>
+                <div class="barcode-label">MODEL AXIOMS // NEWTONIAN ONLY</div>
+              </div>
+            </div>
+          </div>
+        </div>
         <div
           id="slide-map-modal"
           class="hidden"
@@ -1983,7 +2075,6 @@
         </div>
       </main>
     </div>
-
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
