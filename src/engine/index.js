@@ -6,6 +6,91 @@ const gsap = () => window.gsap;
 const katex = () => window.katex;
 const slidesData = SLIDES_DATA;
 
+/* === МЕДИА: ВЕРСИЯ + ПОЛНАЯ ПРЕДЗАГРУЗКА В ПАМЯТЬ === */
+const MEDIA_VERSION = "1"; // меняйте при замене любого видео в public/media
+const PRELOAD_GATE_MS = 25000; // сколько максимум держать прелоадер
+const PRELOAD_CONCURRENCY = 3; // сколько видео качать параллельно
+
+const mediaUrl = (src) => {
+  if (!src || /^(https?:)?\/\//.test(src)) return src; // внешние ссылки не трогаем
+  return `${src}${src.includes("?") ? "&" : "?"}v=${MEDIA_VERSION}`;
+};
+
+const mediaBlobs = new Map(); // исходный путь -> blob:URL
+const mediaJobs = new Map(); // исходный путь -> Promise<boolean>
+const mediaProgress = new Map(); // исходный путь -> 0..1
+
+// Что отдать в <video src>: готовый blob или обычную ссылку (запасной вариант)
+function resolveMedia(src) {
+  if (!src) return src;
+  return mediaBlobs.get(src) || mediaUrl(src);
+}
+
+function loadMedia(src) {
+  if (!src) return Promise.resolve(false);
+  if (mediaJobs.has(src)) return mediaJobs.get(src);
+  const job = (async () => {
+    try {
+      const res = await fetch(mediaUrl(src), { cache: "force-cache" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const total = Number(res.headers.get("content-length")) || 0;
+      let blob;
+      if (res.body && total) {
+        const reader = res.body.getReader();
+        const chunks = [];
+        let got = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          got += value.length;
+          mediaProgress.set(src, Math.min(0.99, got / total));
+        }
+        blob = new Blob(chunks, {
+          type: res.headers.get("content-type") || "video/mp4",
+        });
+      } else {
+        blob = await res.blob();
+      }
+      mediaBlobs.set(src, URL.createObjectURL(blob));
+      mediaProgress.set(src, 1);
+      return true;
+    } catch (_) {
+      // не скачалось (CORS, 404, офлайн): играем по обычной ссылке
+      mediaProgress.set(src, 1);
+      return false;
+    }
+  })();
+  mediaJobs.set(src, job);
+  return job;
+}
+
+function collectVideos() {
+  const list = [];
+  slidesData.forEach((s) =>
+    (s.steps || []).forEach((st) => {
+      if (st.video && !list.includes(st.video)) list.push(st.video);
+    }),
+  );
+  return list;
+}
+
+// Качаем по порядку слайдов, чтобы первые видео были готовы раньше
+function preloadAllMedia(list) {
+  let i = 0;
+  const worker = async () => {
+    while (i < list.length) await loadMedia(list[i++]);
+  };
+  return Promise.all(Array.from({ length: PRELOAD_CONCURRENCY }, worker));
+}
+
+function getMediaFraction(list) {
+  if (!list.length) return 1;
+  return (
+    list.reduce((a, s) => a + (mediaProgress.get(s) || 0), 0) / list.length
+  );
+}
+
 /* === GEOMETRY (MODULAR GRID 1920x1080) === */
 const CRT_HERO = { x: 260, y: 162, width: 1400, height: 836 };
 const CRT_SIDE = { x: 1034, y: 458, width: 704, height: 558 };
@@ -116,7 +201,6 @@ const rigDisclaimer = $("rig-disclaimer");
 
 let activeVid = mainCrtVideo;
 let currentMainSrc = "";
-const preloadPool = new Map();
 
 /* === STAGE SCALING === */
 function fitStageToScreen() {
@@ -339,21 +423,6 @@ function setTitleFeed(mode) {
 function stopAllVideos() {
   [mainCrtVideo, mainCrtVideoB, titleCrtVideo].forEach((v) => v && v.pause());
 }
-function preloadVideo(src) {
-  if (!src || preloadPool.has(src)) return;
-  const v = document.createElement("video");
-  v.muted = true;
-  v.preload = "auto";
-  v.src = src;
-  preloadPool.set(src, v);
-  if (preloadPool.size > 4) {
-    const firstKey = preloadPool.keys().next().value;
-    const old = preloadPool.get(firstKey);
-    old.removeAttribute("src");
-    old.load();
-    preloadPool.delete(firstKey);
-  }
-}
 function runLoaderPct(pctEl) {
   if (!pctEl) return () => {};
   let p = 0;
@@ -366,8 +435,9 @@ function runLoaderPct(pctEl) {
   }, 90);
   return () => clearInterval(iv);
 }
-function showVideo(src, opts = {}) {
+function showVideo(rawSrc, opts = {}) {
   const { fade = false, label = "" } = opts;
+  const src = resolveMedia(rawSrc);
   if (mainCrtLabel) mainCrtLabel.textContent = label;
   const target =
     fade && mainCrtVideoB
@@ -392,7 +462,7 @@ function showVideo(src, opts = {}) {
   const onReady = () => {
     stopPct();
     target.play().catch(() => {});
-    currentMainSrc = src;
+    currentMainSrc = rawSrc;
     if (fade) {
       const G = gsap();
       target.classList.add("is-playing");
@@ -435,7 +505,6 @@ function showVideo(src, opts = {}) {
   target.addEventListener("loadeddata", onReady, { once: true });
   target.addEventListener("error", onError, { once: true });
   target.src = src;
-  preloadVideo(src);
 }
 function showImage(src, fallbackSim, label) {
   if (mainCrtLabel) mainCrtLabel.textContent = label;
@@ -481,7 +550,7 @@ function applyMedia(step, slide, opts = {}) {
         },
         { once: true },
       );
-      titleCrtVideo.src = step.video;
+      titleCrtVideo.src = resolveMedia(step.video);
       return;
     }
     state.activeSimType = step.sim || "portal-cube";
@@ -544,11 +613,12 @@ function setWorkLayoutClass(layout) {
   rigWorkStage.classList.add(`layout-${layout}`);
 }
 function preloadNext(slide, subStep) {
+  // всё уже качается в фоне; здесь только поднимаем приоритет ближайших
   const nxt = (slide.steps || [])[subStep + 1];
-  if (nxt && nxt.video) preloadVideo(nxt.video);
+  if (nxt && nxt.video) loadMedia(nxt.video);
   const ns = slidesData[state.slideIndex + 1];
   if (ns && ns.steps && ns.steps[0] && ns.steps[0].video)
-    preloadVideo(ns.steps[0].video);
+    loadMedia(ns.steps[0].video);
 }
 function diagramSVG() {
   const grid =
@@ -1692,13 +1762,15 @@ function toggleSlideMap(force) {
 }
 
 /* === PRELOADER === */
-function runPreloader() {
+function runPreloader(videoList, mediaPromise) {
   const pre = $("preloader");
   const bar = $("preloader-bar");
   const pct = $("preloader-percent");
   const stl = $("preloader-status-line");
   let done = false;
   let prog = 0;
+  let fontsReady = false;
+  let mediaReady = false;
   const setP = (v) => {
     prog = Math.min(100, Math.max(prog, v));
     if (bar) bar.style.width = `${prog}%`;
@@ -1707,6 +1779,7 @@ function runPreloader() {
   const finish = () => {
     if (done) return;
     done = true;
+    clearInterval(iv);
     setP(100);
     fitAllFormulaNodes();
     if (stl)
@@ -1716,13 +1789,25 @@ function runPreloader() {
       if (pre) pre.classList.add("loaded");
     }, 260);
   };
-  const ticker = setInterval(() => {
-    if (prog < 90) setP(prog + 24);
-    else clearInterval(ticker);
-  }, 80);
   const fp = document.fonts?.ready || Promise.resolve();
-  fp.then(() => setTimeout(finish, 320));
-  setTimeout(finish, 3200);
+  fp.then(() => {
+    fontsReady = true;
+  });
+  mediaPromise.then(() => {
+    mediaReady = true;
+  });
+  const iv = setInterval(() => {
+    setP((fontsReady ? 10 : 0) + 90 * getMediaFraction(videoList));
+    if (stl && !done && videoList.length) {
+      const n = videoList.filter(
+        (s) => mediaJobs.has(s) && mediaProgress.get(s) === 1,
+      ).length;
+      stl.textContent = `LOADING FEEDS ${n}/${videoList.length}`;
+    }
+    if (fontsReady && mediaReady) setTimeout(finish, 320);
+  }, 100);
+  // страховка для медленной сети: открываем, остальное докачается в фоне
+  setTimeout(finish, PRELOAD_GATE_MS);
 }
 
 /* === BOOT === */
@@ -1730,8 +1815,26 @@ export function bootApertureEngine() {
   fitStageToScreen();
   bakeConcreteNoise();
   buildTerminalMap();
-  initNavigation();
-  startRenderLoops();
-  goToSlide(0, 0, true);
-  runPreloader();
+
+  const videoList = collectVideos();
+  const mediaPromise = preloadAllMedia(videoList);
+
+  const startFirst = () => {
+    initNavigation();
+    startRenderLoops();
+    goToSlide(0, 0, true);
+  };
+  // если на первом слайде есть видео, ждём его blob (максимум 6 с),
+  // чтобы не качать один и тот же файл дважды
+  const first = slidesData[0]?.steps?.[0]?.video;
+  if (first) {
+    Promise.race([
+      loadMedia(first),
+      new Promise((r) => setTimeout(r, 6000)),
+    ]).then(startFirst);
+  } else {
+    startFirst();
+  }
+
+  runPreloader(videoList, mediaPromise);
 }
