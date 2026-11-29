@@ -236,9 +236,49 @@ function getSlideTotalSubSteps(slide) {
   return Math.max(1, (slide.steps || []).length);
 }
 
+/* === TILE HELPERS === */
+function getTilesCount(slide, subStep) {
+  const st = (slide && slide.steps && slide.steps[subStep]) || null;
+  return Math.min(tileSlots.length, ((st && st.tiles) || []).length);
+}
+function slotsForStep(slide, subStep) {
+  // по ДАННЫМ (для входных твинов)
+  return tileSlots.slice(0, getTilesCount(slide, subStep));
+}
+function getActiveSlots() {
+  // по DOM (для выходных твинов)
+  return tileSlots.filter(
+    (s) => s.assembly.getAttribute("data-has-tile") === "1",
+  );
+}
+function getActiveTileAssemblies() {
+  return getActiveSlots().map((s) => s.assembly);
+}
+function tweenActiveTilesOutSides(tl) {
+  getActiveSlots().forEach((slot) => {
+    const i = tileSlots.indexOf(slot);
+    const dir = i === 1 ? 1 : -1;
+    tl.to(
+      slot.assembly,
+      {
+        duration: 0.32,
+        x: 760 * dir,
+        z: -140,
+        rotationY: 26 * dir,
+        autoAlpha: 0,
+        ease: "power2.in",
+      },
+      i === 0 ? 0.05 : 0.08,
+    );
+  });
+}
+
 /* === STEPS MODEL === */
 function populateTileSlots(slide, step) {
   const tiles = (step && step.tiles) || [];
+  const count = Math.min(tileSlots.length, tiles.length);
+  rigTilesContainer.classList.remove("tiles-count-1", "tiles-count-2");
+  if (count > 0) rigTilesContainer.classList.add(`tiles-count-${count}`);
   const mode = rigTilesContainer.classList.contains("theory-mode")
     ? "theory"
     : rigTilesContainer.classList.contains("theses-mode")
@@ -254,17 +294,19 @@ function populateTileSlots(slide, step) {
     const td = tiles[idx];
     if (!td) {
       slot.assembly.setAttribute("data-has-tile", "0");
+      slot.assembly.style.display = "none";
       slot.title.textContent = "";
       slot.text.innerHTML = "";
       gsap().set(slot.assembly, { autoAlpha: 0 });
       return;
     }
     slot.assembly.setAttribute("data-has-tile", "1");
+    slot.assembly.style.display = "";
     slot.code.textContent = td.code || `PANEL 0${idx + 1}`;
     slot.step.textContent = `SUB-MATRIX 0${state.subStep + 1} // 0${getSlideTotalSubSteps(slide)}`;
     slot.title.textContent = td.title || "";
     slot.text.innerHTML = formatThesisText(td.text || "");
-    slot.assembly.style.visibility = "visible";
+    gsap().set(slot.assembly, { autoAlpha: 1 });
   });
 }
 
@@ -613,8 +655,9 @@ function populateSlideContent(slide, subStep) {
     rigMainCrt.style.display =
       isTheory || isVerdict || isTheses ? "none" : "block";
   if (rigCaption) rigCaption.style.display = isCinema ? "block" : "none";
+  // ВАЖНО: пустая строка отдаёт display классам split-mode / theses-mode / theory-mode
   if (rigTilesContainer)
-    rigTilesContainer.style.display = isCinema ? "none" : "block";
+    rigTilesContainer.style.display = isCinema ? "none" : "";
   if (isTheory && hasFormula) {
     if (theoryFormulaCode)
       theoryFormulaCode.textContent = step.formula.code || "";
@@ -707,14 +750,21 @@ function applyStaticLayoutPositions(slide, subStep) {
   if (isVerdict) G.set(rigVerdict, { autoAlpha: 1 });
   G.set(rigQuoteBanner, { y: 0, autoAlpha: isTheses && slide.quote ? 1 : 0 });
   G.set(rigTilesContainer, { autoAlpha: isCinema ? 0 : 1 });
-  G.set([tileSlots[0].assembly, tileSlots[1].assembly], {
-    x: 0,
-    y: 0,
-    z: 0,
-    rotationX: 0,
-    rotationY: 0,
-    autoAlpha: isCinema ? 0 : 1,
-  });
+  G.set(
+    tileSlots.map((s) => s.assembly),
+    {
+      x: 0,
+      y: 0,
+      z: 0,
+      rotationX: 0,
+      rotationY: 0,
+      autoAlpha: 0,
+    },
+  );
+  if (!isCinema) {
+    const act = getActiveTileAssemblies();
+    if (act.length) G.set(act, { autoAlpha: 1 });
+  }
   G.set(rigSideFormula, {
     x: 0,
     y: 0,
@@ -975,6 +1025,12 @@ function animateTilePairSwap(slide, newSubStep) {
     : rigTilesContainer.classList.contains("theses-mode")
       ? "theses"
       : "split";
+
+  // Выходные слоты — по DOM (что сейчас на экране),
+  // входные — по ДАННЫМ нового шага (DOM к этому моменту ещё старый).
+  const outSlots = getActiveSlots();
+  const inSlots = slotsForStep(slide, newSubStep);
+
   const tl = G.timeline({
     onComplete: () => {
       state.isAnimating = false;
@@ -982,9 +1038,10 @@ function animateTilePairSwap(slide, newSubStep) {
       startIdleServoFloat();
     },
   });
-  tileSlots.forEach((slot, idx) => {
-    const rm = mode !== "split" && idx === 1;
-    const dir = rm ? 1 : -1;
+
+  outSlots.forEach((slot) => {
+    const idx = tileSlots.indexOf(slot);
+    const dir = mode !== "split" && idx === 1 ? 1 : -1;
     tl.to(
       slot.card,
       {
@@ -1009,11 +1066,20 @@ function animateTilePairSwap(slide, newSubStep) {
       idx * 0.04,
     );
   });
+
   tl.add(() => {
     populateTileSlots(slide, step);
-    tileSlots.forEach((slot, idx) => {
-      const rm = mode !== "split" && idx === 1;
-      const dir = rm ? 1 : -1;
+    inSlots.forEach((slot) => {
+      const idx = tileSlots.indexOf(slot);
+      const dir = mode !== "split" && idx === 1 ? 1 : -1;
+      // слот мог остаться за экраном после «тёмной» фазы перехода между слайдами
+      G.set(slot.assembly, {
+        x: 0,
+        y: 0,
+        z: 0,
+        rotationX: 0,
+        rotationY: 0,
+      });
       G.set(slot.card, {
         rotationY: -28 * dir,
         z: -140,
@@ -1023,11 +1089,9 @@ function animateTilePairSwap(slide, newSubStep) {
       G.set(slot.arm, { scaleX: 0.58, x: 28 * dir, opacity: 0.35 });
     });
   });
-  tileSlots.forEach((slot, idx) => {
-    if (slot.assembly.getAttribute("data-has-tile") !== "1") {
-      G.set(slot.assembly, { autoAlpha: 0 });
-      return;
-    }
+
+  inSlots.forEach((slot) => {
+    const idx = tileSlots.indexOf(slot);
     tl.to(
       slot.arm,
       { duration: 0.36, scaleX: 1, x: 0, opacity: 1, ease: "expo.out" },
@@ -1104,7 +1168,12 @@ function goToSlide(idx, subStep = 0, immediate = false) {
     if (outRig !== inRig) outRig.classList.remove("hidden-rig");
     const tl = G.timeline({
       onComplete: () => {
-        if (outRig !== inRig) outRig.classList.add("hidden-rig");
+        if (outRig !== inRig) {
+          outRig.classList.add("hidden-rig");
+          // сбрасываем инлайновые opacity/visibility, иначе при следующем
+          // показе (в т.ч. без fade) риг останется невидимым
+          G.set([outRig, inRig], { clearProps: "opacity,visibility" });
+        }
         state.isAnimating = false;
         fitAllFormulaNodes();
         startIdleServoFloat();
@@ -1169,60 +1238,14 @@ function goToSlide(idx, subStep = 0, immediate = false) {
         },
         0.02,
       );
-      tl.to(
-        tileSlots[0].assembly,
-        {
-          duration: 0.32,
-          x: -760,
-          z: -140,
-          rotationY: -26,
-          autoAlpha: 0,
-          ease: "power2.in",
-        },
-        0.05,
-      );
-      tl.to(
-        tileSlots[1].assembly,
-        {
-          duration: 0.32,
-          x: 760,
-          z: -140,
-          rotationY: 26,
-          autoAlpha: 0,
-          ease: "power2.in",
-        },
-        0.08,
-      );
+      tweenActiveTilesOutSides(tl);
     } else if (pg === "theses") {
       tl.to(
         rigQuoteBanner,
         { duration: 0.26, y: -120, autoAlpha: 0, ease: "power2.in" },
         0,
       );
-      tl.to(
-        tileSlots[0].assembly,
-        {
-          duration: 0.32,
-          x: -760,
-          z: -140,
-          rotationY: -26,
-          autoAlpha: 0,
-          ease: "power2.in",
-        },
-        0.05,
-      );
-      tl.to(
-        tileSlots[1].assembly,
-        {
-          duration: 0.32,
-          x: 760,
-          z: -140,
-          rotationY: 26,
-          autoAlpha: 0,
-          ease: "power2.in",
-        },
-        0.08,
-      );
+      tweenActiveTilesOutSides(tl);
     } else if (pg === "cinema") {
       animateCrtBeamSwitch(mainCrtInner, mainCrtBeam);
       tl.to(
@@ -1244,7 +1267,8 @@ function goToSlide(idx, subStep = 0, immediate = false) {
       );
     } else {
       animateCrtBeamSwitch(mainCrtInner, mainCrtBeam);
-      tileSlots.forEach((slot, i) => {
+      getActiveSlots().forEach((slot) => {
+        const i = tileSlots.indexOf(slot);
         tl.to(
           slot.assembly,
           {
@@ -1421,11 +1445,7 @@ function goToSlide(idx, subStep = 0, immediate = false) {
           "<",
         );
       }
-      tileSlots.forEach((slot, i) => {
-        if (slot.assembly.getAttribute("data-has-tile") !== "1") {
-          G.set(slot.assembly, { autoAlpha: 0 });
-          return;
-        }
+      slotsForStep(target, subStep).forEach((slot, i) => {
         tl.to(
           slot.assembly,
           {
@@ -1449,11 +1469,7 @@ function goToSlide(idx, subStep = 0, immediate = false) {
           { duration: 0.4, y: 0, autoAlpha: 1, ease: "expo.out" },
           "-=0.28",
         );
-      tileSlots.forEach((slot, i) => {
-        if (slot.assembly.getAttribute("data-has-tile") !== "1") {
-          G.set(slot.assembly, { autoAlpha: 0 });
-          return;
-        }
+      slotsForStep(target, subStep).forEach((slot, i) => {
         tl.to(
           slot.assembly,
           {
@@ -1495,11 +1511,7 @@ function goToSlide(idx, subStep = 0, immediate = false) {
         target.steps[subStep] &&
         target.steps[subStep].formula
       );
-      tileSlots.forEach((slot, i) => {
-        if (slot.assembly.getAttribute("data-has-tile") !== "1") {
-          G.set(slot.assembly, { autoAlpha: 0 });
-          return;
-        }
+      slotsForStep(target, subStep).forEach((slot, i) => {
         tl.to(
           slot.assembly,
           {

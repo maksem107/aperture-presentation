@@ -1067,10 +1067,6 @@
                 </div>
                 <div class="cinema-pips" id="cinema-pips"></div>
               </div>
-              <div class="cinema-meta-right" id="cinema-meta-right">
-                <div class="cinema-rec"><span class="rec-dot"></span>REC</div>
-                <div class="cinema-feed-tag">FEED // 60Hz</div>
-              </div>
               <div class="quote-banner concrete-surface" id="rig-quote-banner">
                 <span class="quote-mark">«</span
                 ><span id="quote-banner-text"></span
@@ -1270,6 +1266,12 @@
                         <div class="loader-pct" id="main-loader-pct">000%</div>
                       </div>
                     </div>
+                    <div class="cinema-meta-right" id="cinema-meta-right">
+                      <div class="cinema-rec">
+                        <span class="rec-dot"></span>REC
+                      </div>
+                      <div class="cinema-feed-tag">FEED // 60Hz</div>
+                    </div>
                     <div id="main-crt-beam" class="crt-beam-line"></div>
                     <div class="crt-scanlines"></div>
                     <div class="crt-glass-glare"></div>
@@ -1284,6 +1286,54 @@
                 </div>
               </div>
             </section>
+            <div class="slide hidden-rig" id="rig-disclaimer">
+              <div class="disclaimer-plate concrete-surface">
+                <span class="disclaimer-polarity"></span>
+                <span class="tile-corner-bolt tl"></span
+                ><span class="tile-corner-bolt tr"></span
+                ><span class="tile-corner-bolt bl"></span
+                ><span class="tile-corner-bolt br"></span>
+                <div class="disclaimer-header">
+                  <span>SAFETY NOTICE // ОБЯЗАТЕЛЬНО К ПРОЧТЕНИЮ</span>
+                  <span class="disclaimer-icons"
+                    ><svg><use href="#hazard-icon-0" /></svg
+                    ><svg><use href="#hazard-icon-2" /></svg
+                    ><svg><use href="#hazard-icon-5" /></svg
+                  ></span>
+                </div>
+                <div class="disclaimer-word">ДИСКЛЕЙМЕР</div>
+                <div class="disclaimer-hazard-tape"></div>
+                <div class="disclaimer-cols">
+                  <div class="disclaimer-col">
+                    <div
+                      class="disclaimer-col-title"
+                      id="disc-col1-title"
+                    ></div>
+                    <div class="disclaimer-col-text" id="disc-col1-text"></div>
+                  </div>
+                  <div class="disclaimer-col">
+                    <div
+                      class="disclaimer-col-title"
+                      id="disc-col2-title"
+                    ></div>
+                    <div class="disclaimer-col-text" id="disc-col2-text"></div>
+                    <div class="disclaimer-credit" id="disc-credit"></div>
+                  </div>
+                </div>
+                <div class="disclaimer-footer">
+                  <div class="aperture-stamp-box">
+                    <svg><use href="#aperture-logo" /></svg>
+                    <div class="stamp-corp-name">APERTURE LABORATORIES</div>
+                  </div>
+                  <div class="barcode-block">
+                    <div class="barcode-bars"></div>
+                    <div class="barcode-label">
+                      MODEL AXIOMS // NEWTONIAN ONLY
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
         <!-- =================================================================
@@ -2013,46 +2063,6 @@
         <!-- =================================================================
              ТЕРМИНАЛ НАВИГАЦИИ
              ================================================================= -->
-        <div class="slide hidden-rig" id="rig-disclaimer">
-          <div class="disclaimer-plate concrete-surface">
-            <span class="disclaimer-polarity"></span>
-            <span class="tile-corner-bolt tl"></span
-            ><span class="tile-corner-bolt tr"></span
-            ><span class="tile-corner-bolt bl"></span
-            ><span class="tile-corner-bolt br"></span>
-            <div class="disclaimer-header">
-              <span>SAFETY NOTICE // ОБЯЗАТЕЛЬНО К ПРОЧТЕНИЮ</span>
-              <span class="disclaimer-icons"
-                ><svg><use href="#hazard-icon-0" /></svg
-                ><svg><use href="#hazard-icon-2" /></svg
-                ><svg><use href="#hazard-icon-5" /></svg
-              ></span>
-            </div>
-            <div class="disclaimer-word">ДИСКЛЕЙМЕР</div>
-            <div class="disclaimer-hazard-tape"></div>
-            <div class="disclaimer-cols">
-              <div class="disclaimer-col">
-                <div class="disclaimer-col-title" id="disc-col1-title"></div>
-                <div class="disclaimer-col-text" id="disc-col1-text"></div>
-              </div>
-              <div class="disclaimer-col">
-                <div class="disclaimer-col-title" id="disc-col2-title"></div>
-                <div class="disclaimer-col-text" id="disc-col2-text"></div>
-                <div class="disclaimer-credit" id="disc-credit"></div>
-              </div>
-            </div>
-            <div class="disclaimer-footer">
-              <div class="aperture-stamp-box">
-                <svg><use href="#aperture-logo" /></svg>
-                <div class="stamp-corp-name">APERTURE LABORATORIES</div>
-              </div>
-              <div class="barcode-block">
-                <div class="barcode-bars"></div>
-                <div class="barcode-label">MODEL AXIOMS // NEWTONIAN ONLY</div>
-              </div>
-            </div>
-          </div>
-        </div>
         <div
           id="slide-map-modal"
           class="hidden"
