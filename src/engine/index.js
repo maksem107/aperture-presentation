@@ -1,18 +1,21 @@
 import { state } from "./state.js";
 import { startRenderLoops } from "./renders.js";
 import { SLIDES_DATA } from "../slides.js";
+import { attachSeamlessLoop } from "./seamless-loop.js";
 
 const gsap = () => window.gsap;
 const katex = () => window.katex;
 const slidesData = SLIDES_DATA;
 
-/* === МЕДИА: ВЕРСИЯ + ПОЛНАЯ ПРЕДЗАГРУЗКА В ПАМЯТЬ === */
+/* === МЕДИА: ВЕРСИЯ + ПРЕДЗАГРУЗКА В ПАМЯТЬ (первые 3 сразу, остальные по ходу) === */
 const MEDIA_VERSION = "1"; // меняйте при замене любого видео в public/media
-const PRELOAD_GATE_MS = 25000; // сколько максимум держать прелоадер
-const PRELOAD_CONCURRENCY = 3; // сколько видео качать параллельно
+const PRELOAD_GATE_MS = 25000; // максимум, сколько держать прелоадер
+const PRELOAD_FIRST = 3; // сколько роликов ждём в прелоадере
+const PRELOAD_AHEAD = 2; // сколько роликов вперёд подкачиваем по ходу показа
+const KEEP_BEHIND = 2; // сколько уже показанных держим в памяти
 
 const mediaUrl = (src) => {
-  if (!src || /^(https?:)?\/\//.test(src)) return src; // внешние ссылки не трогаем
+  if (!src || /^(https?:)?\/\//.test(src)) return src;
   return `${src}${src.includes("?") ? "&" : "?"}v=${MEDIA_VERSION}`;
 };
 
@@ -20,7 +23,6 @@ const mediaBlobs = new Map(); // исходный путь -> blob:URL
 const mediaJobs = new Map(); // исходный путь -> Promise<boolean>
 const mediaProgress = new Map(); // исходный путь -> 0..1
 
-// Что отдать в <video src>: готовый blob или обычную ссылку (запасной вариант)
 function resolveMedia(src) {
   if (!src) return src;
   return mediaBlobs.get(src) || mediaUrl(src);
@@ -47,7 +49,7 @@ function loadMedia(src) {
           mediaProgress.set(src, Math.min(0.99, got / total));
         }
         blob = new Blob(chunks, {
-          type: res.headers.get("content-type") || "video/mp4",
+          type: res.headers.get("content-type") || "video/webm",
         });
       } else {
         blob = await res.blob();
@@ -56,7 +58,6 @@ function loadMedia(src) {
       mediaProgress.set(src, 1);
       return true;
     } catch (_) {
-      // не скачалось (CORS, 404, офлайн): играем по обычной ссылке
       mediaProgress.set(src, 1);
       return false;
     }
@@ -65,23 +66,41 @@ function loadMedia(src) {
   return job;
 }
 
-function collectVideos() {
-  const list = [];
-  slidesData.forEach((s) =>
-    (s.steps || []).forEach((st) => {
-      if (st.video && !list.includes(st.video)) list.push(st.video);
-    }),
-  );
-  return list;
+// Порядок показа роликов по слайдам/шагам
+const videoSeq = [];
+slidesData.forEach((s, si) =>
+  (s.steps || []).forEach((st, sti) => {
+    if (st.video) videoSeq.push({ si, st: sti, src: st.video });
+  }),
+);
+const firstVideos = [...new Set(videoSeq.map((v) => v.src))].slice(
+  0,
+  PRELOAD_FIRST,
+);
+
+function freeMedia(src) {
+  const url = mediaBlobs.get(src);
+  if (!url) return;
+  URL.revokeObjectURL(url);
+  mediaBlobs.delete(src);
+  mediaJobs.delete(src);
+  mediaProgress.delete(src);
 }
 
-// Качаем по порядку слайдов, чтобы первые видео были готовы раньше
-function preloadAllMedia(list) {
-  let i = 0;
-  const worker = async () => {
-    while (i < list.length) await loadMedia(list[i++]);
-  };
-  return Promise.all(Array.from({ length: PRELOAD_CONCURRENCY }, worker));
+// Подкачать ближайшие ролики и освободить память от давно показанных
+function warmMedia(si, st) {
+  let pos = videoSeq.findIndex((v) => v.si > si || (v.si === si && v.st >= st));
+  if (pos < 0) pos = videoSeq.length;
+  const want = new Set();
+  for (let i = pos; i < videoSeq.length && want.size < PRELOAD_AHEAD + 1; i++)
+    want.add(videoSeq[i].src);
+  const keep = new Set(want);
+  for (let i = Math.max(0, pos - KEEP_BEHIND); i < pos; i++)
+    keep.add(videoSeq[i].src);
+  want.forEach((s) => loadMedia(s));
+  [...mediaBlobs.keys()].forEach((s) => {
+    if (!keep.has(s)) freeMedia(s);
+  });
 }
 
 function getMediaFraction(list) {
@@ -311,7 +330,8 @@ function formatThesisText(rawText) {
     .replace(/>/g, "&gt;");
   return safe
     .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
-    .replace(/\*(.+?)\*/g, "<i>$1</i>");
+    .replace(/\*(.+?)\*/g, "<i>$1</i>")
+    .replace(/\n/g, "<br>");
 }
 
 function getSlideTotalSubSteps(slide) {
@@ -613,12 +633,7 @@ function setWorkLayoutClass(layout) {
   rigWorkStage.classList.add(`layout-${layout}`);
 }
 function preloadNext(slide, subStep) {
-  // всё уже качается в фоне; здесь только поднимаем приоритет ближайших
-  const nxt = (slide.steps || [])[subStep + 1];
-  if (nxt && nxt.video) loadMedia(nxt.video);
-  const ns = slidesData[state.slideIndex + 1];
-  if (ns && ns.steps && ns.steps[0] && ns.steps[0].video)
-    loadMedia(ns.steps[0].video);
+  warmMedia(state.slideIndex, subStep);
 }
 function diagramSVG() {
   const grid =
@@ -634,9 +649,9 @@ function diagramSVG() {
     `<line x1="334" y1="300" x2="726" y2="300" stroke="#eab308" stroke-width="3" stroke-dasharray="10 8"/>` +
     `<text x="530" y="268" fill="#eab308" font-family="JetBrains Mono,monospace" font-size="30" font-weight="700" text-anchor="middle">r</text>` +
     `<line x1="558" y1="60" x2="558" y2="560" stroke="rgba(0,229,255,0.25)" stroke-width="2"/>` +
-    `<text x="280" y="80" fill="#9beeff" font-family="JetBrains Mono,monospace" font-size="22" font-weight="700" text-anchor="middle">m1 | m2 |</text>` +
-    portal(180, 470) +
-    ball(280, 470, "m₁") +
+    `<text x="340" y="80" fill="#9beeff" font-family="JetBrains Mono,monospace" font-size="22" font-weight="700" text-anchor="middle">m1 | m2 |</text>` +
+    ball(180, 470, "m₁") +
+    portal(290, 470) +
     ball(400, 470, "m₂") +
     portal(500, 470) +
     `<text x="830" y="80" fill="#9beeff" font-family="JetBrains Mono,monospace" font-size="22" font-weight="700" text-anchor="middle">| m1 m2 |</text>` +
@@ -698,6 +713,11 @@ function populateSlideContent(slide, subStep) {
     if (d2t) d2t.textContent = step.col2Title || "";
     if (d2x) d2x.innerHTML = formatThesisText(step.col2Text || "");
     if (dcr) dcr.textContent = step.credit || "";
+    const single = !(step.col2Title || step.col2Text);
+    const col2 = d2t ? d2t.parentElement : null;
+    const cols = col2 ? col2.parentElement : null;
+    if (col2) col2.style.display = single ? "none" : "";
+    if (cols) cols.style.gridTemplateColumns = single ? "1fr" : "";
     return;
   }
   if (workSectorTag) workSectorTag.textContent = slide.sectorTag || "";
@@ -1816,8 +1836,13 @@ export function bootApertureEngine() {
   bakeConcreteNoise();
   buildTerminalMap();
 
-  const videoList = collectVideos();
-  const mediaPromise = preloadAllMedia(videoList);
+  // бесшовный loop: двойники для всех трёх видеоплееров
+  ["title-crt-video", "main-crt-video", "main-crt-video-b"].forEach((id) =>
+    attachSeamlessLoop(document.getElementById(id)),
+  );
+
+  const videoList = firstVideos;
+  const mediaPromise = Promise.all(firstVideos.map(loadMedia));
 
   const startFirst = () => {
     initNavigation();

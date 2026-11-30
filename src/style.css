@@ -954,7 +954,7 @@ body {
 }
 
 .theory-katex-render {
-  font-size: 36px;
+  font-size: 72px;
   padding: 6px 18px;
   min-height: 0;
   width: 100%;
@@ -1330,7 +1330,7 @@ body {
   flex: 1;
   min-height: 0;
   width: 100%;
-  font-size: 27px;
+  font-size: 54px;
   color: #0b0d12;
   overflow: hidden;
   padding: 4px 10px;
@@ -1460,7 +1460,6 @@ body {
 
 .crt-video-element {
   z-index: 2;
-  filter: contrast(1.08) saturate(1.1);
 }
 
 .crt-sim-canvas {
@@ -1611,7 +1610,6 @@ body {
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  mix-blend-mode: screen;
   transition: opacity 0.8s ease;
 }
 
@@ -1650,17 +1648,15 @@ body {
 
 .swaying-vines-left {
   transform-origin: 40px 0px;
-  animation: vineSway 16s ease-in-out infinite alternate;
+  animation: vineSway 16s steps(36, end) infinite alternate;
 }
-
 .swaying-vines-right {
   transform-origin: 1865px 0px;
-  animation: vineSway 18s ease-in-out infinite alternate-reverse;
+  animation: vineSway 18s steps(36, end) infinite alternate-reverse;
 }
-
 .swaying-cables {
   transform-origin: 1650px 0px;
-  animation: vineSway 20s ease-in-out infinite alternate;
+  animation: vineSway 20s steps(36, end) infinite alternate;
 }
 
 @keyframes vineSway {
@@ -1687,16 +1683,15 @@ body {
 /* --- Растительность камеры (overgrown) --- */
 .veg-fern-left {
   transform-origin: 34px 1078px;
-  animation: vineSway 13s ease-in-out infinite alternate;
+  animation: vineSway 13s steps(30, end) infinite alternate;
 }
-
 .veg-fern-right {
   transform-origin: 1892px 1078px;
-  animation: vineSway 17s ease-in-out infinite alternate-reverse;
+  animation: vineSway 17s steps(30, end) infinite alternate-reverse;
 }
-
 .veg-spore {
-  animation: vegSporePulse 5.6s ease-in-out infinite;
+  animation: none;
+  opacity: 0.4;
 }
 
 .veg-spore:nth-of-type(2n) {
@@ -1736,6 +1731,8 @@ body {
   opacity: 0;
   pointer-events: none;
   visibility: hidden;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .terminal-window {
@@ -2198,6 +2195,8 @@ body {
 .disclaimer-icons svg {
   width: 34px;
   height: 34px;
+  flex: 0 0 34px;
+  display: block;
   color: var(--concrete-ink);
 }
 .disclaimer-word {
@@ -2232,23 +2231,24 @@ body {
 .disclaimer-col-title {
   font-family: var(--font-heading);
   font-weight: 700;
-  font-size: 32px;
+  font-size: 36px;
   letter-spacing: 1.5px;
   text-transform: uppercase;
   color: var(--concrete-ink);
-  margin-bottom: 12px;
+  margin-bottom: 14px;
   border-left: 6px solid var(--portal-blue-deep);
   padding-left: 14px;
 }
 .disclaimer-col-text {
   font-family: var(--font-body);
-  font-size: 24px;
-  line-height: 1.55;
-  font-weight: 500;
-  color: #1b1c21;
+  font-size: 28px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: #121316;
 }
 .disclaimer-col-text b {
   font-weight: 700;
+  color: #0b0c0f;
 }
 .disclaimer-credit {
   margin-top: 18px;
@@ -2265,6 +2265,18 @@ body {
   border-top: 3px solid var(--concrete-ink);
   padding-top: 14px;
   margin-top: 18px;
+}
+/* одна колонка (JS прячет вторую через display:none) — ещё крупнее */
+.disclaimer-cols:has(.disclaimer-col[style*="display: none"])
+  .disclaimer-col-text {
+  font-size: 32px;
+}
+.disclaimer-cols:has(.disclaimer-col[style*="display: none"])
+  .disclaimer-col-title {
+  font-size: 40px;
+}
+.disclaimer-col {
+  min-height: 0;
 }
 /* 7. THANKS */
 #rig-title.thanks-mode .title-left-wall {
@@ -2353,4 +2365,28 @@ body {
   padding-right: 0;
   min-height: 350px;
   max-height: 560px;
+}
+.crt-video-twin {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  background: #05080d;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.crt-video-twin.is-on {
+  visibility: visible;
+}
+/* логотип Aperture в футере дисклеймера */
+.disclaimer-footer svg {
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
+  display: block;
+  color: var(--concrete-ink);
+  overflow: visible;
 }

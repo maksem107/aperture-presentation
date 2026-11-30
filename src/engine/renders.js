@@ -1,12 +1,19 @@
 import { state } from "./state.js";
-
 const W = 1920;
 const H = 1080;
 
+/* ---- ПРОИЗВОДИТЕЛЬНОСТЬ ---- */
+const BG_FPS = 30; // фон медленный — 30 кадров достаточно
+const CRT_FPS = 60; // потолок для симуляций на ЭЛТ (на 144 Гц не гоняем 144)
+const GL_SCALE = 0.5; // WebGL-фон в половинном разрешении
+const MECH_SCALE = 0.75; // 2D-слой фона в 75% разрешения
+const BG_INTERVAL = 1000 / BG_FPS - 2;
+const CRT_INTERVAL = 1000 / CRT_FPS - 2;
+
 let simTime = 0;
 let bgClock = 0;
-let lastFrameTime = performance.now();
-
+let lastCrtTime = 0;
+let lastBgTime = 0;
 const weights = [1, 0, 0, 0];
 const dust = Array.from({ length: 58 }, () => ({
   x: Math.random() * W,
@@ -27,6 +34,7 @@ let titleCrtCanvas = null;
 let mainCrtCanvas = null;
 let mainCrtInner = null;
 let bgMechCanvas = null;
+let bgMechCtx = null;
 let bgWebglCanvas = null;
 
 export function startRenderLoops() {
@@ -35,33 +43,47 @@ export function startRenderLoops() {
   mainCrtInner = document.getElementById("main-crt-inner");
   bgMechCanvas = document.getElementById("bg-mech-canvas");
   bgWebglCanvas = document.getElementById("bg-webgl-canvas");
-
+  if (bgMechCanvas) {
+    bgMechCanvas.width = Math.round(W * MECH_SCALE);
+    bgMechCanvas.height = Math.round(H * MECH_SCALE);
+    bgMechCtx = bgMechCanvas.getContext("2d");
+  }
   initWebGL();
-  lastFrameTime = performance.now();
+  initFormulaFit();
+  const t0 = performance.now();
+  lastCrtTime = t0;
+  lastBgTime = t0;
   requestAnimationFrame(tick);
 }
 
 function tick(now) {
   requestAnimationFrame(tick);
   if (document.hidden) {
-    lastFrameTime = now;
+    lastCrtTime = now;
+    lastBgTime = now;
     return;
   }
-
-  // Delta-time в секундах (защита от скачков и 120Hz/144Hz ускорения)
-  const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) * 0.001));
-  lastFrameTime = now;
-
-  simTime += dt * 1.32;
-  bgClock += dt * 0.27;
-
-  renderCrt();
-  renderBg(dt);
+  const dtC = now - lastCrtTime;
+  if (dtC >= CRT_INTERVAL) {
+    lastCrtTime = now;
+    simTime += Math.min(0.05, dtC * 0.001) * 1.32;
+    renderCrt();
+  }
+  const dtB = now - lastBgTime;
+  if (dtB >= BG_INTERVAL) {
+    lastBgTime = now;
+    const dt = Math.min(0.1, dtB * 0.001);
+    bgClock += dt * 0.27;
+    renderBg(dt);
+  }
 }
 
 function initWebGL() {
   const c = bgWebglCanvas;
   if (!c) return;
+  // половинное разрешение буфера; CSS-размер 1920×1080 не меняется
+  c.width = Math.round(W * GL_SCALE);
+  c.height = Math.round(H * GL_SCALE);
   gl =
     c.getContext("webgl", {
       alpha: false,
@@ -71,10 +93,8 @@ function initWebGL() {
       powerPreference: "low-power",
     }) || c.getContext("experimental-webgl");
   if (!gl) return;
-
   const vs = `attribute vec2 a_pos;varying vec2 v_uv;
 void main(){v_uv=a_pos*0.5+0.5;gl_Position=vec4(a_pos,0.0,1.0);}`;
-
   const fs = `precision mediump float;varying vec2 v_uv;
 uniform float u_time;uniform vec4 u_weights;
 void main(){
@@ -92,7 +112,6 @@ float tp=exp(-length(p-vec2(0.0,0.38))*4.5);float bp=exp(-length(p-vec2(0.0,-0.3
 float cd=exp(-abs(p.x)*6.0)*(0.5+0.5*sin(uv.y*20.0+u_time*2.5));
 vec3 cc=col+vec3(0.28,0.13,0.01)*tp+vec3(0.01,0.20,0.28)*bp+vec3(0.03,0.11,0.17)*cd;
 gl_FragColor=vec4(ch*u_weights.x+wh*u_weights.y+fn*u_weights.z+cc*u_weights.w,1.0);}`;
-
   function comp(t, s) {
     const sh = gl.createShader(t);
     gl.shaderSource(sh, s);
@@ -103,16 +122,13 @@ gl_FragColor=vec4(ch*u_weights.x+wh*u_weights.y+fn*u_weights.z+cc*u_weights.w,1.
     }
     return sh;
   }
-
   const v = comp(gl.VERTEX_SHADER, vs);
   const f = comp(gl.FRAGMENT_SHADER, fs);
   if (!v || !f) return;
-
   glProg = gl.createProgram();
   gl.attachShader(glProg, v);
   gl.attachShader(glProg, f);
   gl.linkProgram(glProg);
-
   const buf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   gl.bufferData(
@@ -129,7 +145,7 @@ gl_FragColor=vec4(ch*u_weights.x+wh*u_weights.y+fn*u_weights.z+cc*u_weights.w,1.
 
 function renderCrt() {
   const lay = state.currentLayout;
-  // v3: лейауты без ЭЛТ не рисуем вовсе
+  // лейауты без ЭЛТ не рисуем вовсе
   if (
     lay === "theory" ||
     lay === "theses" ||
@@ -139,11 +155,9 @@ function renderCrt() {
   )
     return;
   const isTitle = lay === "title";
-  // v3: мгновенный culling по feed — симуляция гаснет в тот же кадр,
-  // когда движок ставит лоадер/видео/картинку/диаграмму (нет вспышки перед webm)
+  // мгновенный culling по feed
   const feed = isTitle ? state.titleFeed : state.mainFeed;
   if (feed !== "sim") return;
-  // страховка по старому контракту класса
   if (
     !isTitle &&
     mainCrtInner &&
@@ -155,10 +169,8 @@ function renderCrt() {
 }
 
 function renderBg(dt) {
-  const m = bgMechCanvas;
-  if (!m) return;
-  const ctx = m.getContext("2d");
-
+  const ctx = bgMechCtx;
+  if (!ctx) return;
   const idx =
     state.activeBgTheme === "wormhole-core"
       ? 1
@@ -167,12 +179,10 @@ function renderBg(dt) {
         : state.activeBgTheme === "portal-conduit"
           ? 3
           : 0;
-
   const lerpFactor = Math.min(1, dt * 3.4);
   for (let i = 0; i < 4; i++) {
     weights[i] += ((i === idx ? 1 : 0) - weights[i]) * lerpFactor;
   }
-
   if (gl && glProg && bgWebglCanvas) {
     gl.viewport(0, 0, bgWebglCanvas.width, bgWebglCanvas.height);
     gl.useProgram(glProg);
@@ -180,12 +190,12 @@ function renderBg(dt) {
     gl.uniform4f(uW, weights[0], weights[1], weights[2], weights[3]);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
-
+  // рисуем в «логических» 1920×1080, физически холст меньше
+  ctx.setTransform(MECH_SCALE, 0, 0, MECH_SCALE, 0, 0);
   ctx.clearRect(0, 0, W, H);
   if (weights[1] > 0.02) drawBgWH(ctx, W, H, bgClock, weights[1]);
   if (weights[2] > 0.02) drawBgGF(ctx, W, H, bgClock, weights[2]);
   if (weights[3] > 0.02) drawBgPC(ctx, W, H, bgClock, weights[3]);
-
   for (let i = 0; i < dust.length; i++) {
     const p = dust[i];
     p.x += p.vx * dt;
@@ -194,12 +204,65 @@ function renderBg(dt) {
     else if (p.x > W) p.x = 0;
     if (p.y < 0) p.y = H;
     else if (p.y > H) p.y = 0;
-
     const ib = p.x > 760 && p.x < 1760 && p.y < 920;
     const op = (ib ? p.alpha * 1.15 : p.alpha * 0.38) * 0.7;
     ctx.fillStyle = `rgba(195,232,255,${op.toFixed(2)})`;
     ctx.fillRect(p.x, p.y, p.r * 1.6, p.r * 1.6);
   }
+}
+
+/* ==========================================================================
+   АВТОПОДГОНКА ФОРМУЛ: берём максимум из CSS и уменьшаем, только если не влезает
+   ========================================================================== */
+let fitBusy = false;
+function fitFormula(el) {
+  if (fitBusy || !el || !el.clientWidth) return;
+  const target =
+    el.querySelector(".katex-display") || el.querySelector(".katex");
+  if (!target) return;
+  fitBusy = true;
+  el.style.fontSize = ""; // сброс к CSS-максимуму
+  const cs = getComputedStyle(el);
+  let fs = parseFloat(cs.fontSize);
+  const aw =
+    el.clientWidth -
+    parseFloat(cs.paddingLeft) -
+    parseFloat(cs.paddingRight) -
+    6;
+  const ah =
+    el.clientHeight -
+    parseFloat(cs.paddingTop) -
+    parseFloat(cs.paddingBottom) -
+    6;
+  const prev = target.style.display;
+  target.style.display = "inline-block"; // естественная ширина формулы
+  for (let i = 0; i < 5; i++) {
+    const k = Math.min(aw / target.offsetWidth, ah / target.offsetHeight);
+    if (!isFinite(k) || k >= 0.998) break;
+    fs = Math.max(16, fs * k * 0.985);
+    el.style.fontSize = fs + "px";
+  }
+  target.style.display = prev;
+  fitBusy = false;
+}
+function initFormulaFit() {
+  const els = Array.from(
+    document.querySelectorAll(".theory-katex-render, .formula-katex-render"),
+  );
+  if (!els.length) return;
+  const mo = new MutationObserver((list) => {
+    for (const r of list) fitFormula(r.target);
+  });
+  els.forEach((el) => mo.observe(el, { childList: true }));
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver((es) =>
+      es.forEach((e) => fitFormula(e.target)),
+    );
+    els.forEach((el) => ro.observe(el));
+  }
+  if (document.fonts && document.fonts.ready)
+    document.fonts.ready.then(() => els.forEach((el) => fitFormula(el)));
+  els.forEach((el) => fitFormula(el));
 }
 
 /* ==========================================================================
@@ -285,6 +348,7 @@ function drawCrtCanvas(c, simType, t) {
   if (simType === "portal-cube") simPortal(ctx, w, h, t);
   else if (simType === "wormhole-metric") simWormhole(ctx, w, h, t);
   else if (simType === "exotic-matter") simExotic(ctx, w, h, t);
+  else if (simType === "magnet-portal") simMagnet(ctx, w, h, t);
   else simGravity(ctx, w, h, t);
 
   // Верхняя строка научной телеметрии
@@ -686,6 +750,219 @@ function simGravity(ctx, w, h, t) {
   ctx.fillStyle = "rgba(0, 229, 255, 0.85)";
   ctx.font = "700 11.5px 'JetBrains Mono', monospace";
   ctx.fillText("EDGE GRADIENT ∇Φ → ∞ [RING SINGULARITY]", 24, h - 22);
+}
+
+/* 5. МАГНИТ У ПОРТАЛА A — СТАЛЬНОЙ ШАРИК У ПОРТАЛА B (MAGNET-PORTAL) */
+function drawSteelBall(ctx, x, y, r, a) {
+  const g = ctx.createRadialGradient(
+    x - r * 0.35,
+    y - r * 0.4,
+    r * 0.1,
+    x,
+    y,
+    r,
+  );
+  g.addColorStop(0, "#ffffff");
+  g.addColorStop(0.45, "#9fb1c4");
+  g.addColorStop(1, "#2a3646");
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(230, 244, 255, 0.9)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function simMagnet(ctx, w, h, t) {
+  const sc = Math.min(w, h) / 440;
+  const cy = h * 0.54;
+  const R = 15 * sc; // радиус шарика
+  const mh = 50 * sc; // высота магнита
+  const mx0 = w * 0.09;
+  const mx1 = w * 0.23;
+  const mxm = (mx0 + mx1) / 2;
+  const Ax = w * 0.4; // портал A (рядом с магнитом, открыт влево)
+  const Bx = w * 0.64; // портал B (рядом с шариком, открыт вправо)
+  const prx = 14 * sc;
+  const pry = 88 * sc;
+  const xs = w * 0.86; // старт шарика
+  const xStuck = mx1 + R + 2;
+
+  // --- фаза цикла ---
+  const u = (t * 0.26) % 1;
+  let bx = xs;
+  let alpha = 1;
+  let onRight = false;
+  let cross = -1;
+  let stuck = 0;
+  if (u < 0.12) {
+    alpha = u / 0.12;
+    onRight = true;
+  } else if (u < 0.6) {
+    const s = (u - 0.12) / 0.48;
+    bx = xs + (Bx + R - xs) * s * s; // падает к порталу B под действием поля
+    onRight = true;
+  } else if (u < 0.65) {
+    cross = (u - 0.6) / 0.05; // проход через портал
+  } else if (u < 0.8) {
+    const s = (u - 0.65) / 0.15;
+    const x0 = Ax - R;
+    bx = x0 + (xStuck - x0) * (0.8 * s + 0.2 * s * s);
+  } else {
+    bx = xStuck;
+    stuck = (u - 0.8) / 0.2;
+  }
+
+  // --- внешние силовые петли магнита (N → S) ---
+  ctx.lineWidth = 1.3;
+  ctx.strokeStyle = "rgba(0, 229, 255, 0.28)";
+  ctx.setLineDash([6, 8]);
+  ctx.lineDashOffset = -t * 40;
+  for (const sg of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(mx1, cy + sg * mh * 0.5);
+    ctx.bezierCurveTo(
+      mx1 + 20 * sc,
+      cy + sg * 128 * sc,
+      mx0 - 30 * sc,
+      cy + sg * 128 * sc,
+      mx0,
+      cy + sg * mh * 0.5,
+    );
+    ctx.stroke();
+  }
+
+  // --- силовые линии сквозь портал: N → A, затем B → шарик ---
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([9, 7]);
+  ctx.lineDashOffset = -t * 46;
+  const xa = Ax - prx;
+  const xb = Bx + prx;
+  const dxm = xa - mx1;
+  for (let k = -3; k <= 3; k++) {
+    const f = k / 3;
+    const y0 = cy + f * mh * 0.42;
+    const y1 = cy + f * pry * 0.62;
+    ctx.strokeStyle = `rgba(0, 229, 255, ${(0.78 - Math.abs(f) * 0.35).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.moveTo(mx1, y0);
+    ctx.bezierCurveTo(mx1 + dxm * 0.55, y0, xa - dxm * 0.45, y1, xa, y1);
+    ctx.stroke();
+
+    let ex;
+    let ey;
+    if (onRight) {
+      ex = Math.max(bx - R, xb + 6);
+      ey = cy + f * R * 0.5;
+    } else {
+      ex = w * 0.94;
+      ey = cy + f * pry * 0.95;
+    }
+    const dxb = ex - xb;
+    ctx.beginPath();
+    ctx.moveTo(xb, y1);
+    ctx.bezierCurveTo(xb + dxb * 0.5, y1, ex - dxb * 0.45, ey, ex, ey);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  // --- магнит: S слева, N справа (к порталу) ---
+  ctx.fillStyle = "rgba(0, 229, 255, 0.22)";
+  ctx.fillRect(mx0, cy - mh / 2, mxm - mx0, mh);
+  ctx.fillStyle = "rgba(255, 123, 0, 0.32)";
+  ctx.fillRect(mxm, cy - mh / 2, mx1 - mxm, mh);
+  ctx.strokeStyle = "#e6f4ff";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(mx0, cy - mh / 2, mx1 - mx0, mh);
+  ctx.beginPath();
+  ctx.moveTo(mxm, cy - mh / 2);
+  ctx.lineTo(mxm, cy + mh / 2);
+  ctx.stroke();
+  ctx.font = "800 16px 'JetBrains Mono', monospace";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#00e5ff";
+  ctx.fillText("S", (mx0 + mxm) / 2, cy + 6);
+  ctx.fillStyle = "#ff9a3c";
+  ctx.fillText("N", (mxm + mx1) / 2, cy + 6);
+
+  // --- шарик ---
+  if (cross >= 0) {
+    const off = R * (1 - 2 * cross);
+    // входит в B: видна только часть справа от плоскости портала
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(Bx, 0, w, h);
+    ctx.clip();
+    drawSteelBall(ctx, Bx + off, cy, R, 1);
+    ctx.restore();
+    // выходит из A: видна только часть слева от плоскости портала
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, Ax, h);
+    ctx.clip();
+    drawSteelBall(ctx, Ax + off, cy, R, 1);
+    ctx.restore();
+  } else {
+    drawSteelBall(ctx, bx, cy, R, alpha);
+  }
+  if (stuck > 0) {
+    ctx.strokeStyle = `rgba(255, 154, 60, ${(1 - stuck).toFixed(2)})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(bx, cy, R + stuck * 26 * sc, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // --- порталы (поверх шарика) ---
+  strokePhosphorEllipse(
+    ctx,
+    Ax,
+    cy,
+    prx,
+    pry,
+    "#ff7b00",
+    "rgba(255, 123, 0, 0.24)",
+    4,
+  );
+  strokePhosphorEllipse(
+    ctx,
+    Bx,
+    cy,
+    prx,
+    pry,
+    "#00e5ff",
+    "rgba(0, 229, 255, 0.24)",
+    4,
+  );
+
+  // --- подписи ---
+  ctx.font = "700 11px 'JetBrains Mono', monospace";
+  ctx.fillStyle = "rgba(255, 175, 90, 0.9)";
+  ctx.fillText("PORTAL A", Ax, cy + pry + 22);
+  ctx.fillStyle = "rgba(120, 235, 255, 0.9)";
+  ctx.fillText("PORTAL B", Bx, cy + pry + 22);
+  ctx.fillStyle = "rgba(200, 225, 245, 0.85)";
+  ctx.fillText("MAGNET", (mx0 + mx1) / 2, cy + mh / 2 + 22);
+  if (onRight && alpha > 0.95) ctx.fillText("STEEL BALL", xs, cy + R + 24);
+  ctx.textAlign = "left";
+
+  // эффективное расстояние до магнита «через портал» и относительная сила
+  let d;
+  if (onRight) d = bx - Bx + (Ax - mx1);
+  else if (cross >= 0) d = Ax - mx1;
+  else d = bx - mx1;
+  const F = Math.pow((Ax - mx1) / Math.max(d, 8), 2);
+  ctx.fillStyle = "rgba(255, 175, 90, 0.9)";
+  ctx.font = "700 11.5px 'JetBrains Mono', monospace";
+  ctx.fillText(
+    `F ∝ 1/d² = ${Math.min(F, 9.99).toFixed(2)}   [∇·B = 0 : FLUX A → B]`,
+    24,
+    h - 22,
+  );
 }
 
 /* ==========================================================================
