@@ -43,6 +43,10 @@ export function startRenderLoops() {
   mainCrtInner = document.getElementById("main-crt-inner");
   bgMechCanvas = document.getElementById("bg-mech-canvas");
   bgWebglCanvas = document.getElementById("bg-webgl-canvas");
+  if (titleCrtCanvas) {
+    titleCrtCanvas.width = 1114; // 58% от 1920
+    titleCrtCanvas.height = 1080;
+  }
   if (bgMechCanvas) {
     bgMechCanvas.width = Math.round(W * MECH_SCALE);
     bgMechCanvas.height = Math.round(H * MECH_SCALE);

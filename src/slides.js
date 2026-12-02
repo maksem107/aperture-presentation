@@ -12,6 +12,7 @@ export const SLIDES_DATA = [
     activeIcons: [0, 1, 2, 5],
     steps: [
       {
+        video: "/media/CubeRender.webm",
         sim: "portal-cube",
         label: "LOCAL SIMULATION // PORTAL GRAVITY DISTORTION [60Hz]",
       },
@@ -121,7 +122,7 @@ export const SLIDES_DATA = [
     sectorTag: "TEST MODULE 06 // NAIVE VS TOPOLOGICAL GRAVITY",
     title: "ПЕРВОЕ ДЕМОНСТРИРОВАНИЕ ИСКАЖЕНИЯ ГРАВИТАЦИИ",
     activeIcons: [0, 1, 5],
-    autoChain: true,
+    autoChain: false,
     steps: [
       {
         video: "/media/2026-11-20%2016-19-15.webm",
@@ -157,7 +158,7 @@ export const SLIDES_DATA = [
         diagram: "masses",
         label: "SCHEMATIC // TWO MASSES, DISTANCE r, PORTAL CONFIGS",
         caption:
-          "Вычислить силу тяжести по закону Ньютона в нашей системе невозможно. Причина: в пространстве с нетривиальной топологией непонятно, как находить расстояние между телами.",
+          "Тут найти g по закону Ньютона невозможно. Причина: в пространстве с нетривиальной топологией непонятно, как находить расстояние между телами.",
       },
     ],
   },
@@ -244,7 +245,7 @@ export const SLIDES_DATA = [
         sim: "gravity-flux",
         label: "FEM SOLVER // GRAVITY FIELD INTENSITY MAP",
         caption:
-          "Математическая и программная части опущены в этой презентации. Но если кратко — был использован Finite Elements Method (метод конечных элементов) для расчёта потенциала в каждой точке пространства.",
+          "Математическая и программная части опущены в этой презентации. Но если кратко — был использован метод конечных элементов для расчёта потенциала в каждой точке пространства.",
       },
     ],
   },
@@ -481,6 +482,7 @@ export const SLIDES_DATA = [
     activeIcons: [0, 1, 2, 5],
     steps: [
       {
+        video: "/media/CubeRender.webm",
         sim: "portal-cube",
         label: "LOCAL SIMULATION // PORTAL GRAVITY DISTORTION [60Hz]",
       },

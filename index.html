@@ -1008,9 +1008,10 @@
                             preload="metadata"
                           ></video>
                           <div class="crt-feed-loader" id="title-crt-loader">
-                            <svg class="loader-logo" viewBox="0 0 100 100">
-                              <use href="#aperture-logo" />
-                            </svg>
+                            <div
+                              class="aperture-mask-icon loader-logo"
+                              aria-hidden="true"
+                            ></div>
                             <div class="loader-line">ACQUIRING FEED</div>
                             <div class="loader-pct">000%</div>
                           </div>
@@ -1316,7 +1317,12 @@
                 </div>
                 <div class="disclaimer-footer">
                   <div class="aperture-stamp-box">
-                    <svg><use href="#aperture-logo" /></svg>
+                    <img
+                      class="disclaimer-logo"
+                      src="/media/Aperture_Science.svg"
+                      alt=""
+                      draggable="false"
+                    />
                     <div class="stamp-corp-name">APERTURE LABORATORIES</div>
                   </div>
                   <div class="barcode-block">
